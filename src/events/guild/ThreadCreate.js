@@ -69,19 +69,19 @@ module.exports = {
                 .addComponents(
                     new ButtonBuilder()
                         .setCustomId('unlock_thread')
-                        .setLabel('Unlock Thread')
-                        .setStyle(ButtonStyle.Primary),
+                        .setLabel('Unlock')
+                        .setStyle(ButtonStyle.Success),
                     new ButtonBuilder()
                         .setCustomId('lock_thread')
-                        .setLabel('Lock Thread')
+                        .setLabel('Lock')
                         .setStyle(ButtonStyle.Danger),
                     new ButtonBuilder()
                         .setCustomId('archive_thread')
-                        .setLabel('Archive Thread')
+                        .setLabel('Archive')
                         .setStyle(ButtonStyle.Secondary),
                     new ButtonBuilder()
                         .setCustomId('close_thread')
-                        .setLabel('Close Thread')
+                        .setLabel('Close')
                         .setStyle(ButtonStyle.Danger)
                 );
 

@@ -5,6 +5,7 @@ module.exports = {
     data: new SlashCommandBuilder()
         .setName('threads')
         .setDescription('Manage threads.')
+        .setContexts(0)
         .addSubcommandGroup(group =>
             group
                 .setName('self')
