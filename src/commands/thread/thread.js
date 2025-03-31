@@ -1,0 +1,274 @@
+const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags, ChannelType } = require('discord.js');
+const ThreadSettings = require('../../schemas/threads/settings');
+const UserThreads = require('../../schemas/threads/user');
+
+module.exports = {
+    data: new SlashCommandBuilder()
+        .setName('thread')
+        .setDescription('Manage thread settings for your server.')
+        .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+        .setContexts(0)
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('channel')
+                .setDescription('Channel where automatic threads should be created')
+                .addChannelOption(option =>
+                    option
+                        .setName('text_channel')
+                        .setDescription('The text channel to monitor for thread creation')
+                        .addChannelTypes(ChannelType.GuildText)
+                        .setRequired(true)))
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('roles')
+                .setDescription('Set roles that can manage threads')
+                .addRoleOption(option =>
+                    option.setName('role')
+                        .setDescription('The role to allow thread management')
+                        .setRequired(true)))
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('roles_list')
+                .setDescription('List roles that can manage threads'))
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('roles_remove')
+                .setDescription('Remove a role from managing threads')
+                .addRoleOption(option =>
+                    option.setName('role')
+                        .setDescription('The role to remove from thread management')
+                        .setRequired(true)))
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('cremove')
+                .setDescription('Remove the channel for automatic thread creation'))
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('archive')
+                .setDescription('Archive a specific thread')
+                .addChannelOption(option =>
+                    option
+                        .setName('thread')
+                        .setDescription('The thread to close.')
+                        .setRequired(true)))
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('lock')
+                .setDescription('Lock a specific thread to prevent messages')
+                .addChannelOption(option =>
+                    option
+                        .setName('thread')
+                        .setDescription('The thread to lock')
+                        .setRequired(true)))
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('unlock')
+                .setDescription('Unlock a specific thread to allow messages')
+                .addChannelOption(option =>
+                    option
+                        .setName('thread')
+                        .setDescription('The thread to unlock')
+                        .setRequired(true)))
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('purge')
+                .setDescription('Purge messages in a thread')
+                .addChannelOption(option =>
+                    option
+                        .setName('thread')
+                        .setDescription('The thread to purge messages from')
+                        .setRequired(true)))
+        .addSubcommand(subcommand =>
+            subcommand
+                .setName('delete')
+                .setDescription('Completely delete a specific thread')
+                .addChannelOption(option =>
+                    option
+                        .setName('thread')
+                        .setDescription('The thread to delete')
+                        .setRequired(true))),
+
+    async execute(interaction) {
+        const subcommand = interaction.options.getSubcommand();
+        const guildId = interaction.guild.id;
+
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+        const requiredPermissions = [
+            PermissionFlagsBits.ManageThreads,
+            PermissionFlagsBits.SendMessages,
+            PermissionFlagsBits.ViewChannel
+        ];
+
+        const missingPermissions = interaction.guild.members.me.permissions.missing(requiredPermissions);
+
+        if (missingPermissions.length > 0) {
+            return await interaction.followUp({
+                content: `**Missing Permissions**\n> \`${missingPermissions.join(', ')}\``,
+                flags: MessageFlags.Ephemeral
+            });
+        }
+
+        if (subcommand === 'channel') {
+            const channel = interaction.options.getChannel('text_channel');
+
+            if (channel.type !== ChannelType.GuildText) {
+                return await interaction.followUp({
+                    content: '**Invalid Text Channel**\n> Please select a valid text channel.',
+                    flags: MessageFlags.Ephemeral
+                });
+            }
+
+            await ThreadSettings.findOneAndUpdate(
+                { guildId },
+                { guildId, channelId: channel.id },
+                { upsert: true, new: true }
+            );
+
+            try {
+                const botPermissions = channel.permissionsFor(interaction.guild.members.me);
+                if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
+                    const message = await channel.send('**Discussion Channel**\n> This channel is now designated for automatic thread discussions.');
+                    await message.pin();
+                }
+            } catch {
+                // Silent fail as per original
+            }
+
+            await interaction.followUp({
+                content: `**Thread Channel Set**\n> Threads will now be automatically created in <#${channel.id}> when new messages are posted.`,
+            });
+        } else if (subcommand === 'roles') {
+            const role = interaction.options.getRole('role');
+            await ThreadSettings.findOneAndUpdate(
+                { guildId },
+                { $addToSet: { allowedRoles: role.id } },
+                { upsert: true, new: true }
+            );
+            await interaction.followUp({
+                content: `**Role Added**\n> ${role} can now manage threads.`,
+            });
+        } else if (subcommand === 'roles_list') {
+            const storedRoles = await ThreadSettings.findOne({ guildId });
+            if (!storedRoles || !storedRoles.allowedRoles.length) {
+                return await interaction.followUp({
+                    content: '**No Roles Set**\n> No roles are currently allowed to manage threads.',
+                });
+            }
+            await interaction.followUp({
+                content: `**Allowed Roles**\n> ${storedRoles.allowedRoles.map(r => `<@&${r}>`).join(', ')}`,
+            });
+        } else if (subcommand === 'roles_remove') {
+            const role = interaction.options.getRole('role');
+            await ThreadSettings.findOneAndUpdate(
+                { guildId },
+                { $pull: { allowedRoles: role.id } },
+                { new: true }
+            );
+            await interaction.followUp({
+                content: `**Role Removed**\n> ${role} can no longer manage threads.`,
+            });
+        } else if (subcommand === 'cremove') {
+            await ThreadSettings.findOneAndDelete({ guildId });
+
+            await interaction.followUp({
+                content: '**Thread Channel Removed**\n> Thread channel has been removed from your server.',
+            });
+        } else if (subcommand === 'archive') {
+            const thread = interaction.options.getChannel('thread');
+
+            if (!thread || (thread.type !== ChannelType.PublicThread && thread.type !== ChannelType.PrivateThread)) {
+                return await interaction.followUp({
+                    content: '**Invalid Thread**\n> Please select a valid thread to archive.',
+                    flags: MessageFlags.Ephemeral
+                });
+            }
+
+            await interaction.followUp({
+                content: `**Archiving Thread**\n> <#${thread.id}> will be archived in 4 seconds.`,
+            });
+
+            setTimeout(async () => {
+                await thread.setArchived(true, 'Thread closed by command.');
+                await UserThreads.findOneAndDelete({
+                    threadId: thread.id,
+                    guildId: interaction.guild.id
+                });
+            }, 4000);
+        } else if (subcommand === 'lock') {
+            const thread = interaction.options.getChannel('thread');
+
+            if (!thread || (thread.type !== ChannelType.PublicThread && thread.type !== ChannelType.PrivateThread)) {
+                return await interaction.followUp({
+                    content: '**Invalid Thread**\n> Please select a valid thread to lock.',
+                    flags: MessageFlags.Ephemeral
+                });
+            }
+
+            await thread.setLocked(true);
+            await interaction.followUp({
+                content: `**Thread Locked**\n> <#${thread.id}> has been locked.`,
+            });
+        } else if (subcommand === 'unlock') {
+            const thread = interaction.options.getChannel('thread');
+
+            if (!thread || (thread.type !== ChannelType.PublicThread && thread.type !== ChannelType.PrivateThread)) {
+                return await interaction.followUp({
+                    content: '**Invalid Thread**\n> Please select a valid thread to unlock.',
+                    flags: MessageFlags.Ephemeral
+                });
+            }
+
+            await thread.setLocked(false);
+            await interaction.followUp({
+                content: `**Thread Unlocked**\n> <#${thread.id}> has been unlocked.`,
+            });
+        } else if (subcommand === 'purge') {
+            const thread = interaction.options.getChannel('thread');
+
+            if (!thread || (thread.type !== ChannelType.PublicThread && thread.type !== ChannelType.PrivateThread)) {
+                return await interaction.followUp({
+                    content: '**Invalid Thread**\n> Please select a valid thread to purge.',
+                    flags: MessageFlags.Ephemeral
+                });
+            }
+
+            const messages = await thread.messages.fetch();
+            const botMessageId = messages.find(msg => msg.author.id === interaction.client.user.id)?.id;
+            const userMessageId = messages.first()?.id;
+            const messagesToDelete = messages.filter(msg => msg.id !== botMessageId && msg.id !== userMessageId && !msg.system);
+
+            if (messagesToDelete.size > 0) {
+                await thread.bulkDelete(messagesToDelete, true);
+                await interaction.followUp({
+                    content: `**Thread Purged**\n> Deleted **${messagesToDelete.size}** messages in <#${thread.id}>.`,
+                });
+            } else {
+                await interaction.followUp({
+                    content: `**No Messages to Purge**\n> No messages found to delete in <#${thread.id}>.`,
+                });
+            }
+        } else if (subcommand === 'delete') {
+            const thread = interaction.options.getChannel('thread');
+
+            if (!thread || (thread.type !== ChannelType.PublicThread && thread.type !== ChannelType.PrivateThread)) {
+                return await interaction.followUp({
+                    content: '**Invalid Thread**\n> Please select a valid thread to delete.',
+                    flags: MessageFlags.Ephemeral
+                });
+            }
+
+            await interaction.followUp({
+                content: `**Deleting Thread**\n> <#${thread.id}> will be deleted in 4 seconds.`,
+            });
+
+            setTimeout(async () => {
+                await thread.delete('Thread deleted by command.');
+                await UserThreads.findOneAndDelete({
+                    threadId: thread.id,
+                    guildId: interaction.guild.id
+                });
+            }, 4000);
+        }
+    },
+};
