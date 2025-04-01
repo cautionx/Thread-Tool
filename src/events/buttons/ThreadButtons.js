@@ -62,9 +62,6 @@ module.exports = {
                     return interaction.reply({ content: '**Action**\n> Thread will be closed in 4 seconds...', flags: MessageFlags.Ephemeral });
                 }
                 return interaction.reply({ content: 'You do not have permission to close this thread.', flags: MessageFlags.Ephemeral });
-
-            default:
-                return interaction.reply({ content: '**Action**\n> Unknown action.', flags: MessageFlags.Ephemeral });
         }
     }
 };

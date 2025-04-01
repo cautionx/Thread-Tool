@@ -91,10 +91,13 @@ module.exports = {
             .setTitle('Thread Discussion')
             .setURL(`https://discord.com/channels/${message.guild.id}/${message.channel.id}/${message.id}`)
             .setDescription('**This is now a public thread discussion channel.**\n> *Please be aware that some content is monitored*.')
-            .setFooter({ text: `${message.client.user.username} - Making threads a better place`, iconURL: message.client.user.displayAvatarURL() })
-        
+
+            const controls = new EmbedBuilder()
+            .setColor(0x191a25)
+            .setDescription('\`\`\`Thread Control Panel\`\`\`')
+
             await thread.send({
-                embeds: [embed],
+                embeds: [embed, controls],
                 components: [buttons]
             });
         }

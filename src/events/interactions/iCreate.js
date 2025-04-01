@@ -27,7 +27,7 @@ module.exports = {
         } catch (error) {
             console.error(error);
             await interaction.reply({
-                content: `**Error**\n> Something went wrong...\n\`\`\`${error.message}\`\`\``, 
+                content: `Something went wrong...\n\`\`\`${error.message}\`\`\``, 
                 flags: MessageFlags.Ephemeral
             });
         }

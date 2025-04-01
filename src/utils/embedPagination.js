@@ -35,7 +35,6 @@ const handlePagination = async (interaction, pages) => {
     // Start listening for button interactions
     const collector = interaction.channel.createMessageComponentCollector({
         filter: i => i.user.id === interaction.user.id,
-        time: 60000, // Optional timeout for the pagination
     });
 
     collector.on('collect', async (i) => {

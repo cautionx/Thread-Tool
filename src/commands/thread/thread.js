@@ -1,6 +1,7 @@
-const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags, ChannelType } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags, ChannelType, EmbedBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const ThreadSettings = require('../../schemas/threads/settings');
 const UserThreads = require('../../schemas/threads/user');
+const { ButtonBuilder } = require('discord.js');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -18,26 +19,38 @@ module.exports = {
                         .setDescription('The text channel to monitor for thread creation')
                         .addChannelTypes(ChannelType.GuildText)
                         .setRequired(true)))
-        .addSubcommand(subcommand =>
-            subcommand
-                .setName('roles')
-                .setDescription('Set roles that can manage threads')
-                .addRoleOption(option =>
-                    option.setName('role')
-                        .setDescription('The role to allow thread management')
-                        .setRequired(true)))
-        .addSubcommand(subcommand =>
-            subcommand
-                .setName('roles_list')
-                .setDescription('List roles that can manage threads'))
-        .addSubcommand(subcommand =>
-            subcommand
-                .setName('roles_remove')
-                .setDescription('Remove a role from managing threads')
-                .addRoleOption(option =>
-                    option.setName('role')
-                        .setDescription('The role to remove from thread management')
-                        .setRequired(true)))
+                        .addSubcommandGroup(subcommandGroup =>
+                            subcommandGroup
+                                .setName('roles')
+                                .setDescription('Manage roles that can manage threads')
+                                .addSubcommand(subcommand =>
+                                    subcommand
+                                        .setName('add')
+                                        .setDescription('Add roles that can manage threads')
+                                        .addRoleOption(option =>
+                                            option
+                                                .setName('role')
+                                                .setDescription('The role to allow thread management')
+                                                .setRequired(true)
+                                        )
+                                )
+                                .addSubcommand(subcommand =>
+                                    subcommand
+                                        .setName('list')
+                                        .setDescription('List roles that can manage threads')
+                                )
+                                .addSubcommand(subcommand =>
+                                    subcommand
+                                        .setName('remove')
+                                        .setDescription('Remove a role from managing threads')
+                                        .addRoleOption(option =>
+                                            option
+                                                .setName('role')
+                                                .setDescription('The role to remove from thread management')
+                                                .setRequired(true)
+                                        )
+                                )
+                        )                        
         .addSubcommand(subcommand =>
             subcommand
                 .setName('cremove')
@@ -128,17 +141,40 @@ module.exports = {
             try {
                 const botPermissions = channel.permissionsFor(interaction.guild.members.me);
                 if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
-                    const message = await channel.send('**Discussion Channel**\n> This channel is now designated for automatic thread discussions.');
+                    const buttons = new ButtonBuilder()
+                    .setCustomId('help_thread')
+                    .setStyle(ButtonStyle.Success)
+                    .setLabel('Help')
+
+                    const row = new ActionRowBuilder().addComponents(buttons)
+
+                    const embed = new EmbedBuilder()
+                    .setColor(0x191a25)
+                    .setTitle('Discussion Channel')
+                    .setDescription('**This channel is now designated for automatic thread discussions.**\nWhenever a message is sent here, a new thread will automatically be created to keep discussions organized.')
+                    const message = await channel.send({
+                        embeds: [embed],
+                        components: [row]
+                    });
                     await message.pin();
+                } else {
+                    return await interaction.followUp({
+                        content: `**Missing Permissions**\n> I don't have permission to send messages in ${channel}.`,
+                        flags: MessageFlags.Ephemeral
+                    });
                 }
-            } catch {
-                // Silent fail as per original
+            } catch (error) {
+                //console.error('Failed to send embed:', error);
+                return await interaction.followUp({
+                    content: '**An error occurred while setting up the discussion channel.**',
+                    flags: MessageFlags.Ephemeral
+                });
             }
 
             await interaction.followUp({
                 content: `**Thread Channel Set**\n> Threads will now be automatically created in <#${channel.id}> when new messages are posted.`,
             });
-        } else if (subcommand === 'roles') {
+        } else if (subcommand === 'add') {
             const role = interaction.options.getRole('role');
             await ThreadSettings.findOneAndUpdate(
                 { guildId },
@@ -148,17 +184,17 @@ module.exports = {
             await interaction.followUp({
                 content: `**Role Added**\n> ${role} can now manage threads.`,
             });
-        } else if (subcommand === 'roles_list') {
+        } else if (subcommand === 'list') {
             const storedRoles = await ThreadSettings.findOne({ guildId });
             if (!storedRoles || !storedRoles.allowedRoles.length) {
                 return await interaction.followUp({
-                    content: '**No Roles Set**\n> No roles are currently allowed to manage threads.',
+                    content: '**No Roles Added**\n> No roles are currently allowed to manage threads.',
                 });
             }
             await interaction.followUp({
-                content: `**Allowed Roles**\n> ${storedRoles.allowedRoles.map(r => `<@&${r}>`).join(', ')}`,
+                content: `**Allowed Roles**\n> ${storedRoles.allowedRoles.map(r => `<@&${r}> - Thread Permissions Granted`).join('\n ')}`,
             });
-        } else if (subcommand === 'roles_remove') {
+        } else if (subcommand === 'remove') {
             const role = interaction.options.getRole('role');
             await ThreadSettings.findOneAndUpdate(
                 { guildId },
