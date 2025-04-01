@@ -7,54 +7,51 @@ module.exports = {
     data: new SlashCommandBuilder()
         .setName('thread')
         .setDescription('Manage thread settings for your server.')
-        .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
         .setContexts(0)
-        .addSubcommand(subcommand =>
-            subcommand
+        .addSubcommandGroup(subcommandGroup =>
+            subcommandGroup
                 .setName('channel')
-                .setDescription('Channel where automatic threads should be created')
-                .addChannelOption(option =>
-                    option
-                        .setName('text_channel')
-                        .setDescription('The text channel to monitor for thread creation')
-                        .addChannelTypes(ChannelType.GuildText)
-                        .setRequired(true)))
-                        .addSubcommandGroup(subcommandGroup =>
-                            subcommandGroup
-                                .setName('roles')
-                                .setDescription('Manage roles that can manage threads')
-                                .addSubcommand(subcommand =>
-                                    subcommand
-                                        .setName('add')
-                                        .setDescription('Add roles that can manage threads')
-                                        .addRoleOption(option =>
-                                            option
-                                                .setName('role')
-                                                .setDescription('The role to allow thread management')
-                                                .setRequired(true)
-                                        )
-                                )
-                                .addSubcommand(subcommand =>
-                                    subcommand
-                                        .setName('list')
-                                        .setDescription('List roles that can manage threads')
-                                )
-                                .addSubcommand(subcommand =>
-                                    subcommand
-                                        .setName('remove')
-                                        .setDescription('Remove a role from managing threads')
-                                        .addRoleOption(option =>
-                                            option
-                                                .setName('role')
-                                                .setDescription('The role to remove from thread management')
-                                                .setRequired(true)
-                                        )
-                                )
-                        )                        
-        .addSubcommand(subcommand =>
-            subcommand
-                .setName('cremove')
-                .setDescription('Remove the channel for automatic thread creation'))
+                .setDescription('Manage the discussion channel for automatic threads')
+                .addSubcommand(subcommand =>
+                    subcommand
+                        .setName('set')
+                        .setDescription('Channel where automatic threads should be created')
+                        .addChannelOption(option =>
+                            option
+                                .setName('text_channel')
+                                .setDescription('The text channel to monitor for thread creation')
+                                .addChannelTypes(ChannelType.GuildText)
+                                .setRequired(true)))
+                .addSubcommand(subcommand =>
+                    subcommand
+                        .setName('remove')
+                        .setDescription('Remove the channel for automatic thread creation')))
+        .addSubcommandGroup(subcommandGroup =>
+            subcommandGroup
+                .setName('roles')
+                .setDescription('Manage roles that can manage threads')
+                .addSubcommand(subcommand =>
+                    subcommand
+                        .setName('add')
+                        .setDescription('Add roles that can manage threads')
+                        .addRoleOption(option =>
+                            option
+                                .setName('role')
+                                .setDescription('The role to allow thread management')
+                                .setRequired(true)))
+                .addSubcommand(subcommand =>
+                    subcommand
+                        .setName('list')
+                        .setDescription('List roles that can manage threads'))
+                .addSubcommand(subcommand =>
+                    subcommand
+                        .setName('remove')
+                        .setDescription('Remove a role from managing threads')
+                        .addRoleOption(option =>
+                            option
+                                .setName('role')
+                                .setDescription('The role to remove from thread management')
+                                .setRequired(true))))
         .addSubcommand(subcommand =>
             subcommand
                 .setName('archive')
@@ -102,8 +99,19 @@ module.exports = {
                         .setRequired(true))),
 
     async execute(interaction) {
+        const subcommandGroup = interaction.options.getSubcommandGroup();
         const subcommand = interaction.options.getSubcommand();
         const guildId = interaction.guild.id;
+
+        if (!interaction.member.permissions.has(PermissionFlagsBits.ManageGuild)) {
+            return await interaction.reply({
+                embeds: [new EmbedBuilder()
+                    .setColor('Red')
+                    .setDescription('You do not have the required permissions to use this command.')
+                ],
+                flags: MessageFlags.Ephemeral
+            });
+        }
 
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
@@ -122,12 +130,21 @@ module.exports = {
             });
         }
 
-        if (subcommand === 'channel') {
+        if (subcommandGroup === 'channel' && subcommand === 'set') {
             const channel = interaction.options.getChannel('text_channel');
 
             if (channel.type !== ChannelType.GuildText) {
                 return await interaction.followUp({
                     content: '**Invalid Text Channel**\n> Please select a valid text channel.',
+                    flags: MessageFlags.Ephemeral
+                });
+            }
+
+            // Check if a discussion channel is already set
+            const existingSettings = await ThreadSettings.findOne({ guildId });
+            if (existingSettings && existingSettings.channelId) {
+                return await interaction.followUp({
+                    content: `**Channel Already Set**\n> A discussion channel (<#${existingSettings.channelId}>) is already set. Use \`/thread channel remove\` to remove it first.`,
                     flags: MessageFlags.Ephemeral
                 });
             }
@@ -142,16 +159,26 @@ module.exports = {
                 const botPermissions = channel.permissionsFor(interaction.guild.members.me);
                 if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
                     const buttons = new ButtonBuilder()
-                    .setCustomId('help_thread')
-                    .setStyle(ButtonStyle.Success)
-                    .setLabel('Help')
+                        .setCustomId('help_thread')
+                        .setStyle(ButtonStyle.Success)
+                        .setLabel('Help');
 
-                    const row = new ActionRowBuilder().addComponents(buttons)
+                    const inviteButton = new ButtonBuilder()
+                        .setStyle(ButtonStyle.Link)
+                        .setURL('https://discord.com/oauth2/authorize?client_id=1356369351783223336')
+                        .setLabel('Invite');
+
+                    const supportButton = new ButtonBuilder()
+                        .setStyle(ButtonStyle.Link)
+                        .setURL('https://discord.com/invite')
+                        .setLabel('Support');
+
+                    const row = new ActionRowBuilder().addComponents(buttons, inviteButton, supportButton);
 
                     const embed = new EmbedBuilder()
-                    .setColor(0x191a25)
-                    .setTitle('Discussion Channel')
-                    .setDescription('**This channel is now designated for automatic thread discussions.**\nWhenever a message is sent here, a new thread will automatically be created to keep discussions organized.')
+                        .setColor(0x191a25)
+                        .setTitle('Discussion Channel')
+                        .setDescription('**This channel is now designated for automatic thread discussions.**\nWhenever a message is sent here, a new thread will automatically be created to keep discussions organized.');
                     const message = await channel.send({
                         embeds: [embed],
                         components: [row]
@@ -164,7 +191,6 @@ module.exports = {
                     });
                 }
             } catch (error) {
-                //console.error('Failed to send embed:', error);
                 return await interaction.followUp({
                     content: '**An error occurred while setting up the discussion channel.**',
                     flags: MessageFlags.Ephemeral
@@ -174,7 +200,19 @@ module.exports = {
             await interaction.followUp({
                 content: `**Thread Channel Set**\n> Threads will now be automatically created in <#${channel.id}> when new messages are posted.`,
             });
-        } else if (subcommand === 'add') {
+        } else if (subcommandGroup === 'channel' && subcommand === 'remove') {
+            const settings = await ThreadSettings.findOne({ guildId });
+            if (!settings || !settings.channelId) {
+                return await interaction.followUp({
+                    content: '**No Channel Set**\n> There is no discussion channel to remove.',
+                    flags: MessageFlags.Ephemeral
+                });
+            }
+            await ThreadSettings.findOneAndDelete({ guildId });
+            await interaction.followUp({
+                content: '**Thread Channel Removed**\n> Thread channel has been removed from your server.',
+            });
+        } else if (subcommandGroup === 'roles' && subcommand === 'add') {
             const role = interaction.options.getRole('role');
             await ThreadSettings.findOneAndUpdate(
                 { guildId },
@@ -184,7 +222,7 @@ module.exports = {
             await interaction.followUp({
                 content: `**Role Added**\n> ${role} can now manage threads.`,
             });
-        } else if (subcommand === 'list') {
+        } else if (subcommandGroup === 'roles' && subcommand === 'list') {
             const storedRoles = await ThreadSettings.findOne({ guildId });
             if (!storedRoles || !storedRoles.allowedRoles.length) {
                 return await interaction.followUp({
@@ -194,7 +232,7 @@ module.exports = {
             await interaction.followUp({
                 content: `**Allowed Roles**\n> ${storedRoles.allowedRoles.map(r => `<@&${r}> - Thread Permissions Granted`).join('\n ')}`,
             });
-        } else if (subcommand === 'remove') {
+        } else if (subcommandGroup === 'roles' && subcommand === 'remove') {
             const role = interaction.options.getRole('role');
             await ThreadSettings.findOneAndUpdate(
                 { guildId },
@@ -203,12 +241,6 @@ module.exports = {
             );
             await interaction.followUp({
                 content: `**Role Removed**\n> ${role} can no longer manage threads.`,
-            });
-        } else if (subcommand === 'cremove') {
-            await ThreadSettings.findOneAndDelete({ guildId });
-
-            await interaction.followUp({
-                content: '**Thread Channel Removed**\n> Thread channel has been removed from your server.',
             });
         } else if (subcommand === 'archive') {
             const thread = interaction.options.getChannel('thread');

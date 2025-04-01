@@ -16,7 +16,7 @@ module.exports = {
 
             if (remainingTime) {
                 return interaction.reply({ 
-                    content: `:warning: You're going too fast, please wait...`,
+                    content: `**Cooldown!**\n> Your using commands too fast, slow down.`,
                     flags: MessageFlags.Ephemeral 
                 });
             }

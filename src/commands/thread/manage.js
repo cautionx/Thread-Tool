@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags, EmbedBuilder } = require('discord.js');
 const UserThreads = require('../../schemas/threads/user');
-const handlePagination = require('../../utils/embedPagination'); // Adjust path to your pagination file
+const handlePagination = require('../../utils/embedPagination'); // Ensure correct path
 
 module.exports = {
     cooldown: 10,
@@ -38,36 +38,44 @@ module.exports = {
         const guildId = interaction.guild.id;
 
         if (subcommandGroup === 'self' && subcommand === 'delete') {
+            const userThreads = await UserThreads.find({ userId, guildId });
+
+            if (!userThreads.length) {
+                return await interaction.reply({
+                    content: 'You have no active threads to delete.',
+                    flags: MessageFlags.Ephemeral,
+                });
+            }
+
             await interaction.reply({
                 content: 'Deleting all your threads in **4 seconds**...',
                 flags: MessageFlags.Ephemeral,
             });
 
-            const userThreads = await UserThreads.find({ userId, guildId });
-
-            if (!userThreads.length) {
-                await interaction.followUp({
-                    content: 'You have no active threads to delete.',
-                    flags: MessageFlags.Ephemeral,
-                });
-                return setTimeout(() => interaction.deleteReply(), 4000);
-            }
-
             setTimeout(async () => {
+                let deletedCount = 0;
+
                 for (const userThread of userThreads) {
                     try {
-                        const thread = await interaction.guild.channels.fetch(userThread.threadId);
+                        const thread = await interaction.guild.channels.fetch(userThread.threadId).catch(() => null);
                         if (thread) {
                             await thread.delete();
+                            deletedCount++;
+                        } else {
+                            // If thread does not exist, remove from DB
+                            await UserThreads.deleteOne({ threadId: userThread.threadId });
                         }
                     } catch (error) {
-                        if (error.code === 10003) {
-                            await UserThreads.deleteOne({ userId, threadId: userThread.threadId });
-                        }
+                        //console.error(`Failed to delete thread: ${userThread.threadId}`, error);
                     }
                 }
 
                 await UserThreads.deleteMany({ userId, guildId });
+
+                await interaction.editReply({
+                    content: `Successfully deleted **${deletedCount}** thread(s).`,
+                    flags: MessageFlags.Ephemeral,
+                });
 
                 setTimeout(async () => {
                     try {
@@ -81,7 +89,6 @@ module.exports = {
             const pageOption = interaction.options.getInteger('page') || 1;
             const threadsPerPage = 10;
 
-            // Fetch all active threads for the guild
             const allThreads = await UserThreads.find({ guildId }).sort({ createdAt: -1 });
             if (!allThreads.length) {
                 return interaction.reply({
@@ -90,7 +97,6 @@ module.exports = {
                 });
             }
 
-            // Prepare pages
             const pages = [];
             for (let i = 0; i < allThreads.length; i += threadsPerPage) {
                 const pageThreads = allThreads.slice(i, i + threadsPerPage);
@@ -102,12 +108,11 @@ module.exports = {
                             return `<#${thread.threadId}> - <@${thread.userId}> (**${relativeTime}**)`;
                         }).join('\n') || 'No threads on this page.'
                     )
-                    .setColor(0x191a25)
+                    .setColor(0x191a25);
 
                 pages.push(embed);
             }
 
-            // Handle pagination
             if (pageOption > pages.length) {
                 return interaction.reply({
                     content: `**Invalid Page**\n> Page **${pageOption}** does not exist. There are only **${pages.length}** pages.`,

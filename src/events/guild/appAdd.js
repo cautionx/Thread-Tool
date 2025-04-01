@@ -1,7 +1,7 @@
 const { WebhookClient, Events } = require('discord.js');
 const config = require('../../../config');
 
-const webhook = config.app.add;
+const webhook = config.addlog;
 const webhookClient = new WebhookClient({ url: webhook });
 
 module.exports = {

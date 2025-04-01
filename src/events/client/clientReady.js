@@ -82,7 +82,7 @@ async function initializeBot(client) {
     });
 
     process.on('unhandledRejection', async (error) => {
-        console.error('Unhandled promise rejection:', error);
+        //console.error('Unhandled promise rejection:', error);
 
         // Log bot crash with a delay
         await logBotStatus(client, `❌ **${client.user.tag}** encountered a critical error and crashed: \n\`\`\`${error.message}\`\`\``);

@@ -1,4 +1,3 @@
-// messageCreate.js
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, Events, ThreadAutoArchiveDuration, PermissionFlagsBits, EmbedBuilder } = require('discord.js');
 const ThreadSettings = require('../../schemas/threads/settings');
 const UserThreads = require('../../schemas/threads/user');
@@ -87,19 +86,19 @@ module.exports = {
 
             const embed = new EmbedBuilder()
             .setColor(0x191a25)
-            .setAuthor({ name: message.author.tag, iconURL: message.author.displayAvatarURL() })
             .setTitle('Thread Discussion')
             .setURL(`https://discord.com/channels/${message.guild.id}/${message.channel.id}/${message.id}`)
-            .setDescription('**This is now a public thread discussion channel.**\n> *Please be aware that some content is monitored*.')
+            .setDescription('This is now a public thread discussion channel.')
 
             const controls = new EmbedBuilder()
             .setColor(0x191a25)
             .setDescription('\`\`\`Thread Control Panel\`\`\`')
 
-            await thread.send({
+            const threadmsg = await thread.send({
                 embeds: [embed, controls],
-                components: [buttons]
+                components: [buttons],
             });
+            await threadmsg.pin()
         }
     }
 };
