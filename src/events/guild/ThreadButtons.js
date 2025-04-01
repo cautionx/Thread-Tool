@@ -36,7 +36,7 @@ module.exports = {
             case 'lock_thread':
                 if (userIsOwner || userHasPermission) {
                     await channel.setLocked(true);
-                    return interaction.reply({ content: '**Action**\n> Thread locked!', flags: MessageFlags.Ephemeral });
+                    return interaction.reply({ content: '**Action**\n> Thread locked!\n\n:warning: *You will notice all buttons have been **disabled**, to use them again unlock the thread manually or use the built-in commands.*', flags: MessageFlags.Ephemeral });
                 }
                 return interaction.reply({ content: 'You do not have permission to lock this thread.', flags: MessageFlags.Ephemeral });
 

@@ -1,5 +1,5 @@
 // messageCreate.js
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle, Events, ThreadAutoArchiveDuration, PermissionFlagsBits } = require('discord.js');
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, Events, ThreadAutoArchiveDuration, PermissionFlagsBits, EmbedBuilder } = require('discord.js');
 const ThreadSettings = require('../../schemas/threads/settings');
 const UserThreads = require('../../schemas/threads/user');
 
@@ -85,9 +85,16 @@ module.exports = {
                         .setStyle(ButtonStyle.Danger)
                 );
 
-            // Add the thread management buttons to the thread message
+            const embed = new EmbedBuilder()
+            .setColor(0x191a25)
+            .setAuthor({ name: message.author.tag, iconURL: message.author.displayAvatarURL() })
+            .setTitle('Thread Discussion')
+            .setURL(`https://discord.com/channels/${message.guild.id}/${message.channel.id}/${message.id}`)
+            .setDescription('**This is now a public thread discussion channel.**\n> *Please be aware that some content is monitored*.')
+            .setFooter({ text: `${message.client.user.username} - Making threads a better place`, iconURL: message.client.user.displayAvatarURL() })
+        
             await thread.send({
-                content: `[**Thread Discussion**](https://discord.com/channels/${message.guild.id}/${message.channel.id}/${message.id})\n> You can now discuss the content made by \`@${message.author.tag}\`.\n**Please remember to keep this thread positive as it's monitored.**`,
+                embeds: [embed],
                 components: [buttons]
             });
         }
