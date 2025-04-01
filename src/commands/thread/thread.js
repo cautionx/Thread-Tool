@@ -140,7 +140,6 @@ module.exports = {
                 });
             }
 
-            // Check if a discussion channel is already set
             const existingSettings = await ThreadSettings.findOne({ guildId });
             if (existingSettings && existingSettings.channelId) {
                 return await interaction.followUp({
@@ -149,9 +148,10 @@ module.exports = {
                 });
             }
 
+            // Preserve existing allowedRoles or initialize as empty array
             await ThreadSettings.findOneAndUpdate(
                 { guildId },
-                { guildId, channelId: channel.id },
+                { guildId, channelId: channel.id, allowedRoles: existingSettings?.allowedRoles || [] },
                 { upsert: true, new: true }
             );
 
@@ -170,7 +170,7 @@ module.exports = {
 
                     const supportButton = new ButtonBuilder()
                         .setStyle(ButtonStyle.Link)
-                        .setURL('https://discord.com/invite')
+                        .setURL('https://discord.com/invite/VCBWYwACgX')
                         .setLabel('Support');
 
                     const row = new ActionRowBuilder().addComponents(buttons, inviteButton, supportButton);
@@ -214,26 +214,45 @@ module.exports = {
             });
         } else if (subcommandGroup === 'roles' && subcommand === 'add') {
             const role = interaction.options.getRole('role');
+            const settings = await ThreadSettings.findOne({ guildId });
+
+            // Add role to allowedRoles, preserving existing channelId if set
             await ThreadSettings.findOneAndUpdate(
                 { guildId },
-                { $addToSet: { allowedRoles: role.id } },
+                { 
+                    guildId, 
+                    channelId: settings?.channelId || null, 
+                    $addToSet: { allowedRoles: role.id } 
+                },
                 { upsert: true, new: true }
             );
             await interaction.followUp({
                 content: `**Role Added**\n> ${role} can now manage threads.`,
             });
         } else if (subcommandGroup === 'roles' && subcommand === 'list') {
-            const storedRoles = await ThreadSettings.findOne({ guildId });
-            if (!storedRoles || !storedRoles.allowedRoles.length) {
+            const settings = await ThreadSettings.findOne({ guildId });
+            if (!settings || !settings.allowedRoles || settings.allowedRoles.length === 0) {
                 return await interaction.followUp({
                     content: '**No Roles Added**\n> No roles are currently allowed to manage threads.',
                 });
             }
             await interaction.followUp({
-                content: `**Allowed Roles**\n> ${storedRoles.allowedRoles.map(r => `<@&${r}> - Thread Permissions Granted`).join('\n ')}`,
+                content: `**Allowed Roles**\n> ${settings.allowedRoles.map(roleId => {
+                    const role = interaction.guild.roles.cache.get(roleId);
+                    return role ? `<@&${role.id}> - Access to **Thread Control Panel**` : '';
+                }).filter(Boolean).join('\n> ')}`
             });
         } else if (subcommandGroup === 'roles' && subcommand === 'remove') {
             const role = interaction.options.getRole('role');
+            const settings = await ThreadSettings.findOne({ guildId });
+
+            if (!settings || !settings.allowedRoles.includes(role.id)) {
+                return await interaction.followUp({
+                    content: `**Role Not Found**\n> ${role} is not currently allowed to manage threads.`,
+                    flags: MessageFlags.Ephemeral
+                });
+            }
+
             await ThreadSettings.findOneAndUpdate(
                 { guildId },
                 { $pull: { allowedRoles: role.id } },

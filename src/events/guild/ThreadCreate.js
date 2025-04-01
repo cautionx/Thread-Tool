@@ -8,7 +8,6 @@ const warningCooldowns = new Map();
 
 const permissionNames = {
     CreatePublicThreads: PermissionFlagsBits.CreatePublicThreads,
-    CreatePrivateThreads: PermissionFlagsBits.CreatePrivateThreads,
     SendMessagesInThreads: PermissionFlagsBits.SendMessagesInThreads,
     ManageThreads: PermissionFlagsBits.ManageThreads,
     ViewChannel: PermissionFlagsBits.ViewChannel,
@@ -21,49 +20,121 @@ module.exports = {
     async execute(message) {
         if (message.author.bot) return;
 
-        const botPermissions = message.guild.members.me.permissions;
-        const botMissingPermissions = Object.keys(permissionNames).filter(perm => !botPermissions.has(permissionNames[perm]));
+        try {
+            const botMember = message.guild.members.me;
+            const channel = message.channel;
 
-        if (botMissingPermissions.length > 0) {
-            const lastWarningTime = warningCooldowns.get(message.guild.id);
-            const currentTime = Date.now();
+            const botPermissions = channel.permissionsFor(botMember);
+            const botMissingPermissions = Object.keys(permissionNames).filter(perm => !botPermissions.has(permissionNames[perm]));
 
-            if (!lastWarningTime || currentTime - lastWarningTime > COOLDOWN_DURATION) {
-                await message.channel.send({
-                    content: `**Missing Permissions:**\n> The bot is missing the following permissions required to create a thread:\n> \`${botMissingPermissions.join('`, `')}\`\n> Please ensure the bot has these permissions.`,
-                }).catch(() => {});
+            if (botMissingPermissions.length > 0) {
+                const lastWarningTime = warningCooldowns.get(message.guild.id);
+                const currentTime = Date.now();
 
-                warningCooldowns.set(message.guild.id, currentTime);
+                if (!lastWarningTime || currentTime - lastWarningTime > COOLDOWN_DURATION) {
+                    if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
+                        await channel.send({
+                            content: `**Missing Permissions**\n> The bot is missing the following permissions required to create a thread:\n> \`${botMissingPermissions.join('`, `')}\`\n> Please ensure the bot has these permissions.`,
+                        }).catch(() => {});
+                    } else {
+                        await message.author.send({
+                            content: `**Missing Permissions in ${channel.name}**\n> The bot lacks permissions to operate in <#${channel.id}>:\n> \`${botMissingPermissions.join('`, `')}\`\n> Please grant these permissions to the bot.`,
+                        }).catch(() => {});
+                    }
+                    warningCooldowns.set(message.guild.id, currentTime);
+                }
+                return;
             }
-            return;
-        }
 
-        const threadSettings = await ThreadSettings.findOne({ guildId: message.guild.id });
-        const userThread = await UserThreads.findOne({ userId: message.author.id, guildId: message.guild.id });
+            let threadSettings;
+            try {
+                threadSettings = await ThreadSettings.findOne({ guildId: message.guild.id });
+            } catch {
+                return;
+            }
+            if (!threadSettings || message.channel.id !== threadSettings.channelId) return;
 
-        if (threadSettings && message.channel.id === threadSettings.channelId) {
+            let userThread;
+            try {
+                userThread = await UserThreads.findOne({ userId: message.author.id, guildId: message.guild.id });
+            } catch {
+                return;
+            }
             if (userThread) {
-                return message.author.send('**Thread Already Active**\nYou already have an active thread. Please close it using `/threads self delete` before creating a new one.').catch(() => {});
+                if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
+                    await message.author.send({
+                        content: '**Thread Already Active**\n> You already have an active thread. Please close it using `/threads self delete` before creating a new one.',
+                    }).catch(() => {});
+                }
+                return;
             }
 
-            if (await UserThreads.countDocuments({ guildId: message.guild.id }) >= THREAD_LIMIT) {
-                return message.author.send(`**Thread limit reached.** Max **${THREAD_LIMIT}** threads allowed.`).catch(() => {});
+            let threadCount;
+            try {
+                threadCount = await UserThreads.countDocuments({ guildId: message.guild.id });
+            } catch {
+                return;
+            }
+            if (threadCount >= THREAD_LIMIT) {
+                if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
+                    await message.author.send({
+                        content: `**Thread Limit Reached**\n> Maximum **${THREAD_LIMIT}** threads allowed in this server.`,
+                    }).catch(() => {});
+                }
+                return;
+            }
+
+            const requiredThreadPermissions = [
+                PermissionFlagsBits.CreatePublicThreads,
+                PermissionFlagsBits.SendMessagesInThreads,
+                PermissionFlagsBits.ManageThreads,
+            ];
+            const missingThreadPermissions = requiredThreadPermissions.filter(perm => !botPermissions.has(perm));
+
+            if (missingThreadPermissions.length > 0) {
+                if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
+                    await channel.send({
+                        content: `**Missing Thread Permissions**\n> The bot lacks the following permissions to create and manage a thread:\n> \`${missingThreadPermissions.map(p => Object.keys(permissionNames).find(key => permissionNames[key] === p)).join('`, `')}\`\n> Please grant these permissions.`,
+                    }).catch(() => {});
+                } else {
+                    await message.author.send({
+                        content: `**Missing Thread Permissions in ${channel.name}**\n> The bot lacks permissions to create and manage a thread in <#${channel.id}>:\n> \`${missingThreadPermissions.map(p => Object.keys(permissionNames).find(key => permissionNames[key] === p)).join('`, `')}\`\n> Please grant these permissions.`,
+                    }).catch(() => {});
+                }
+                return;
             }
 
             const randomNumber = Math.floor(1000 + Math.random() * 9000);
-            const thread = await message.startThread({
-                name: `thread-${randomNumber}`,
-                autoArchiveDuration: ThreadAutoArchiveDuration.OneHour,
-                reason: 'Thread created for discussion.',
-            });
+            let thread;
+            try {
+                thread = await message.startThread({
+                    name: `thread-${randomNumber}`,
+                    autoArchiveDuration: ThreadAutoArchiveDuration.OneHour,
+                    reason: 'Thread created for discussion.',
+                });
+            } catch {
+                return;
+            }
 
-            await UserThreads.create({
-                userId: message.author.id,
-                threadId: thread.id,
-                guildId: message.guild.id,
-            });
+            const threadPermissions = thread.permissionsFor(botMember);
+            const threadMissingPermissions = requiredThreadPermissions.filter(perm => !threadPermissions.has(perm));
 
-            // Create buttons
+            if (threadMissingPermissions.length > 0) {
+                await thread.delete().catch(() => {});
+                return;
+            }
+
+            try {
+                await UserThreads.create({
+                    userId: message.author.id,
+                    threadId: thread.id,
+                    guildId: message.guild.id,
+                });
+            } catch {
+                await thread.delete().catch(() => {});
+                return;
+            }
+
             const buttons = new ActionRowBuilder()
                 .addComponents(
                     new ButtonBuilder()
@@ -85,20 +156,28 @@ module.exports = {
                 );
 
             const embed = new EmbedBuilder()
-            .setColor(0x191a25)
-            .setTitle('Thread Discussion')
-            .setURL(`https://discord.com/channels/${message.guild.id}/${message.channel.id}/${message.id}`)
-            .setDescription('This is now a public thread discussion channel.')
+                .setColor(0x191a25)
+                .setTitle('Thread Discussion')
+                .setURL(`https://discord.com/channels/${message.guild.id}/${message.channel.id}/${message.id}`)
+                .setDescription('This is now a public thread discussion channel.');
 
             const controls = new EmbedBuilder()
-            .setColor(0x191a25)
-            .setDescription('\`\`\`Thread Control Panel\`\`\`')
+                .setColor(0x191a25)
+                .setDescription('\`\`\`Thread Control Panel\`\`\`');
 
-            const threadmsg = await thread.send({
-                embeds: [embed, controls],
-                components: [buttons],
-            });
-            await threadmsg.pin()
+            try {
+                const threadMsg = await thread.send({
+                    embeds: [embed, controls],
+                    components: [buttons],
+                });
+                await threadMsg.pin();
+            } catch {
+                await UserThreads.deleteOne({ threadId: thread.id, guildId: message.guild.id }).catch(() => {});
+                await thread.delete().catch(() => {});
+                return;
+            }
+        } catch {
+            return;
         }
     }
 };

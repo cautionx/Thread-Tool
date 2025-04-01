@@ -9,7 +9,7 @@ module.exports = {
     async execute(guild) {
         try {
             await webhookClient.send({
-                content: `**Ticket Kit has been added to a new server!**\n> Server: \`${guild.name}\`\n> ID: \`${guild.id}\`\n> Members: \`${guild.memberCount}\``,
+                content: `**Thread Tool has been added to a new server!**\n> Server: \`${guild.name}\`\n> ID: \`${guild.id}\`\n> Members: \`${guild.memberCount}\``,
             });
             } catch (error) {
         }

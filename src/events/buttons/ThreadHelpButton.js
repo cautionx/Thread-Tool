@@ -14,7 +14,7 @@ module.exports = {
         
             const supportButton = new ButtonBuilder()
             .setStyle(ButtonStyle.Link)
-            .setURL('https://discord.com/invite')
+            .setURL('https://discord.com/invite/VCBWYwACgX')
             .setLabel('Support');
         
             const row = new ActionRowBuilder().addComponents(inviteButton, supportButton);        

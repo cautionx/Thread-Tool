@@ -101,7 +101,7 @@ module.exports = {
             for (let i = 0; i < allThreads.length; i += threadsPerPage) {
                 const pageThreads = allThreads.slice(i, i + threadsPerPage);
                 const embed = new EmbedBuilder()
-                    .setTitle(`Active Threads (${allThreads.length})`)
+                    .setTitle(`Threads (${allThreads.length})`)
                     .setDescription(
                         pageThreads.map((thread, index) => {
                             const relativeTime = `<t:${Math.floor(thread.createdAt / 1000)}:R>`;

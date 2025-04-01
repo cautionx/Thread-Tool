@@ -6,6 +6,6 @@ module.exports = {
     .setDescription('Access the bots support server'),
 
     async execute(interaction) {
-        await interaction.reply('No Support Server at this time!')
+        await interaction.reply('https://discord.com/invite/VCBWYwACgX')
     }
 }

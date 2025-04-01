@@ -9,7 +9,6 @@ const { loadEvents } = require('../../handlers/events');
 const { loadCommands } = require('../../handlers/commands');
 const { loadSchemas } = require('../../handlers/schemas');
 const { loadUtils } = require('../../handlers/utils');
-const { loadPrefixCommands } = require('../../handlers/prefix'); 
 const figures = require('figures');
 
 // Array of statuses
@@ -86,7 +85,6 @@ async function initializeBot(client) {
 
         // Log bot crash with a delay
         await logBotStatus(client, `❌ **${client.user.tag}** encountered a critical error and crashed: \n\`\`\`${error.message}\`\`\``);
-        process.exit(1);
     });
 
     // start rotating statuses every 9 seconds
@@ -123,9 +121,6 @@ async function initializeBot(client) {
 
     ora(`Loading slash commands${figures.ellipsis}`.yellow).warn();
     loadCommands(client);
-
-    ora(`Loading prefix commands${figures.ellipsis}`.yellow).warn();
-    loadPrefixCommands(client); 
 }
 
 module.exports = { initializeBot };

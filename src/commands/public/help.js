@@ -24,7 +24,7 @@ module.exports = {
                 .setTitle('Homepage')
                 .addFields(
                     { name: 'User Notice', value: 'Thread Tool is still in very early development, so if you encounter any issues, join our **support server** or use **/report**, thank you!' },
-                    { name: 'Important Links', value: '[Invite](https://discord.com/oauth2/authorize?client_id=1356369351783223336)\n[Support Server](https://discord.gg/invite/)' }
+                    { name: 'Important Links', value: '[Invite](https://discord.com/oauth2/authorize?client_id=1356369351783223336)\n[Support Server](https://discord.com/invite/VCBWYwACgX)' }
                 ),
 
             new EmbedBuilder()
