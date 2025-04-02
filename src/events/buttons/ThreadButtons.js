@@ -1,5 +1,6 @@
 const { ButtonInteraction, MessageFlags, ThreadAutoArchiveDuration } = require('discord.js');
 const ThreadSettings = require('../../schemas/threads/settings');
+const UserThreads = require('../../schemas/threads/user'); // Import UserThreads schema
 
 module.exports = {
     name: 'interactionCreate',
@@ -25,13 +26,14 @@ module.exports = {
             });
         }
 
-        // Check if the user is the thread owner or has an allowed role
-        const userIsOwner = member.id === channel.ownerId;
+        // Fetch the thread creator from UserThreads instead of relying on channel.ownerId
+        const threadData = await UserThreads.findOne({ threadId: channel.id, guildId: guild.id });
+        const userIsOwner = threadData ? member.id === threadData.userId : false; // Check against actual user who triggered thread
         const userHasPermission = threadSettings.allowedRoles.some(roleId => member.roles.cache.has(roleId));
 
         // Handle button permissions
         if (customId === 'close_thread') {
-            // Only thread owner or allowed roles can close
+            // Only thread owner (human creator) or allowed roles can close
             if (!userIsOwner && !userHasPermission) {
                 return interaction.reply({
                     content: '**Unauthorized**\n> Only the thread creator or allowed roles can close this thread.',
@@ -76,7 +78,7 @@ module.exports = {
                     try {
                         await channel.delete();
                     } catch (error) {
-                        // Log error silently or handle as needed
+                        // Silently fail as per your preference
                     }
                 }, 4000);
                 return interaction.reply({

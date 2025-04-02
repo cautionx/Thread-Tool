@@ -153,18 +153,22 @@ module.exports = {
                     new ButtonBuilder()
                         .setCustomId('unlock_thread')
                         .setLabel('Unlock')
+                        .setEmoji('🔓')
                         .setStyle(ButtonStyle.Success),
                     new ButtonBuilder()
                         .setCustomId('lock_thread')
                         .setLabel('Lock')
+                        .setEmoji('🔒')
                         .setStyle(ButtonStyle.Danger),
                     new ButtonBuilder()
                         .setCustomId('archive_thread')
                         .setLabel('Archive')
+                        .setEmoji('📁')
                         .setStyle(ButtonStyle.Secondary),
                     new ButtonBuilder()
                         .setCustomId('close_thread')
                         .setLabel('Close')
+                        .setEmoji('🗑️')
                         .setStyle(ButtonStyle.Danger)
                 );
 
@@ -174,13 +178,9 @@ module.exports = {
                 .setURL(`https://discord.com/channels/${message.guild.id}/${message.channel.id}/${message.id}`)
                 .setDescription(`**${thread} is now designated for thread discussions.**\nPlease ensure all discussions remain on-topic and respectful.`);
 
-            const controls = new EmbedBuilder()
-                .setColor(0x191a25)
-                .setDescription('\`\`\`Thread Control Panel\`\`\`');
-
             try {
                 const threadMsg = await thread.send({
-                    embeds: [embed, controls],
+                    embeds: [embed],
                     components: [buttons],
                 });
                 await threadMsg.pin();
