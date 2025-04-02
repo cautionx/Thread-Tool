@@ -3,8 +3,9 @@ const ThreadSettings = require('../../schemas/threads/settings');
 const UserThreads = require('../../schemas/threads/user');
 
 const THREAD_LIMIT = 15;
-const COOLDOWN_DURATION = 60000;
+const COOLDOWN_DURATION = 60000; // 60 seconds cooldown for warnings and DMs
 const warningCooldowns = new Map();
+const activeThreadDmCooldowns = new Map(); // New Map for "Thread Already Active" DM cooldowns
 
 const permissionNames = {
     CreatePublicThreads: PermissionFlagsBits.CreatePublicThreads,
@@ -62,9 +63,15 @@ module.exports = {
             }
             if (userThread) {
                 if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
-                    await message.author.send({
-                        content: '**Thread Already Active**\n> You already have an active thread. Please close it using `/threads self delete` before creating a new one.',
-                    }).catch(() => {});
+                    const lastDmTime = activeThreadDmCooldowns.get(message.author.id);
+                    const currentTime = Date.now();
+
+                    if (!lastDmTime || currentTime - lastDmTime > COOLDOWN_DURATION) {
+                        await message.author.send({
+                            content: '**Thread Already Active**\n> You already have an active thread. Please close it using `/threads self delete` before creating a new one.',
+                        }).catch(() => {});
+                        activeThreadDmCooldowns.set(message.author.id, currentTime);
+                    }
                 }
                 return;
             }
@@ -77,9 +84,15 @@ module.exports = {
             }
             if (threadCount >= THREAD_LIMIT) {
                 if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
-                    await message.author.send({
-                        content: `**Thread Limit Reached**\n> Maximum **${THREAD_LIMIT}** threads allowed in this server.`,
-                    }).catch(() => {});
+                    const lastDmTime = activeThreadDmCooldowns.get(message.author.id); // Reuse same Map for consistency
+                    const currentTime = Date.now();
+
+                    if (!lastDmTime || currentTime - lastDmTime > COOLDOWN_DURATION) {
+                        await message.author.send({
+                            content: `**Thread Limit Reached**\n> Maximum **${THREAD_LIMIT}** threads allowed in this server.`,
+                        }).catch(() => {});
+                        activeThreadDmCooldowns.set(message.author.id, currentTime);
+                    }
                 }
                 return;
             }
@@ -159,7 +172,7 @@ module.exports = {
                 .setColor(0x191a25)
                 .setTitle('Thread Discussion')
                 .setURL(`https://discord.com/channels/${message.guild.id}/${message.channel.id}/${message.id}`)
-                .setDescription('This is now a public thread discussion channel.');
+                .setDescription(`**${thread} is now designated for thread discussions.**\nPlease ensure all discussions remain on-topic and respectful.`);
 
             const controls = new EmbedBuilder()
                 .setColor(0x191a25)

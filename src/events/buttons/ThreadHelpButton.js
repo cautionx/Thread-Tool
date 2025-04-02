@@ -22,7 +22,7 @@ module.exports = {
             const embed = new EmbedBuilder()
             .setColor(0x191a25)
             .setTitle('What are automatic thread discussions?')
-            .setDescription('> *Automatic threads keep your server neat and structured. Every time someone sends a message in a discussion channel, a new thread is automatically created for that topic.*')
+            .setDescription('Automatic threads keep your server neat and structured. Every time someone sends a message in a discussion channel, a new thread is automatically created for that topic.')
 
             await interaction.reply({
                 embeds: [embed],

@@ -157,48 +157,59 @@ module.exports = {
 
             try {
                 const botPermissions = channel.permissionsFor(interaction.guild.members.me);
-                if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
-                    const buttons = new ButtonBuilder()
-                        .setCustomId('help_thread')
-                        .setStyle(ButtonStyle.Success)
-                        .setLabel('Help');
-
-                    const inviteButton = new ButtonBuilder()
-                        .setStyle(ButtonStyle.Link)
-                        .setURL('https://discord.com/oauth2/authorize?client_id=1356369351783223336')
-                        .setLabel('Invite');
-
-                    const supportButton = new ButtonBuilder()
-                        .setStyle(ButtonStyle.Link)
-                        .setURL('https://discord.com/invite/VCBWYwACgX')
-                        .setLabel('Support');
-
-                    const row = new ActionRowBuilder().addComponents(buttons, inviteButton, supportButton);
-
-                    const embed = new EmbedBuilder()
-                        .setColor(0x191a25)
-                        .setTitle('Discussion Channel')
-                        .setDescription('**This channel is now designated for automatic thread discussions.**\nWhenever a message is sent here, a new thread will automatically be created to keep discussions organized.');
-                    const message = await channel.send({
-                        embeds: [embed],
-                        components: [row]
-                    });
-                    await message.pin();
-                } else {
+                if (!botPermissions.has(PermissionFlagsBits.SendMessages)) {
                     return await interaction.followUp({
                         content: `**Missing Permissions**\n> I don't have permission to send messages in ${channel}.`,
                         flags: MessageFlags.Ephemeral
                     });
                 }
+
+                // Set slowmode to 15 seconds
+                if (botPermissions.has(PermissionFlagsBits.ManageChannels)) {
+                    await channel.setRateLimitPerUser(15, 'Slowmode set for automatic thread channel');
+                } else {
+                    return await interaction.followUp({
+                        content: `**Missing Permissions**\n> I need \`Manage Channels\` permission to set slowmode in <#${channel.id}>.`,
+                        flags: MessageFlags.Ephemeral
+                    });
+                }
+
+                const buttons = new ButtonBuilder()
+                    .setCustomId('help_thread')
+                    .setStyle(ButtonStyle.Success)
+                    .setLabel('Help');
+
+                const inviteButton = new ButtonBuilder()
+                    .setStyle(ButtonStyle.Link)
+                    .setURL('https://discord.com/oauth2/authorize?client_id=1356369351783223336')
+                    .setLabel('Invite');
+
+                const supportButton = new ButtonBuilder()
+                    .setStyle(ButtonStyle.Link)
+                    .setURL('https://discord.com/invite/VCBWYwACgX')
+                    .setLabel('Support');
+
+                const row = new ActionRowBuilder().addComponents(buttons, inviteButton, supportButton);
+
+                const embed = new EmbedBuilder()
+                    .setColor(0x191a25)
+                    .setAuthor({ name: interaction.client.user.username, iconURL: interaction.client.user.displayAvatarURL() })
+                    .setDescription(`**<#${channel.id}> is now designated for automatic thread discussions.**\nWhenever a message is sent here, a new thread will automatically be created to keep discussions organized.\n\n**Slowmode:** 15 seconds has been applied to this channel to prevent spam.`);
+
+                const message = await channel.send({
+                    embeds: [embed],
+                    components: [row]
+                });
+                await message.pin();
             } catch (error) {
                 return await interaction.followUp({
-                    content: '**An error occurred while setting up the discussion channel.**',
+                    content: '**Error Setting Up Channel**\n> Failed to set up the discussion channel or apply slowmode. Check permissions and try again.',
                     flags: MessageFlags.Ephemeral
                 });
             }
 
             await interaction.followUp({
-                content: `**Thread Channel Set**\n> Threads will now be automatically created in <#${channel.id}> when new messages are posted.`,
+                content: `**Thread Channel Set**\n> Threads will now be automatically created in <#${channel.id}> with a 15-second slowmode.`,
             });
         } else if (subcommandGroup === 'channel' && subcommand === 'remove') {
             const settings = await ThreadSettings.findOne({ guildId });
@@ -216,7 +227,6 @@ module.exports = {
             const role = interaction.options.getRole('role');
             const settings = await ThreadSettings.findOne({ guildId });
 
-            // Add role to allowedRoles, preserving existing channelId if set
             await ThreadSettings.findOneAndUpdate(
                 { guildId },
                 { 
