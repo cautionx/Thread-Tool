@@ -148,54 +148,29 @@ module.exports = {
                 return;
             }
 
-            const buttons = [
-                new ActionRowBuilder()
-                    .addComponents(
-                        new ButtonBuilder()
-                            .setCustomId('unlock_thread')
-                            .setLabel('Unlock')
-                            .setEmoji('🔓')
-                            .setStyle(ButtonStyle.Success),
-                        new ButtonBuilder()
-                            .setCustomId('lock_thread')
-                            .setLabel('Lock')
-                            .setEmoji('🔒')
-                            .setStyle(ButtonStyle.Danger),
-                        new ButtonBuilder()
-                            .setCustomId('archive_thread')
-                            .setLabel('Archive')
-                            .setEmoji('📁')
-                            .setStyle(ButtonStyle.Secondary),
-                        new ButtonBuilder()
-                            .setCustomId('close_thread')
-                            .setLabel('Close')
-                            .setEmoji('🗑️')
-                            .setStyle(ButtonStyle.Danger),
-                        new ButtonBuilder()
-                            .setCustomId('rename_thread')
-                            .setLabel('Rename')
-                            .setEmoji('✏️')
-                            .setStyle(ButtonStyle.Primary)
-                    ),
-                new ActionRowBuilder()
-                    .addComponents(
-                        new ButtonBuilder()
-                            .setCustomId('pin_message')
-                            .setLabel('Pin Last')
-                            .setEmoji('📌')
-                            .setStyle(ButtonStyle.Primary),
-                        new ButtonBuilder()
-                            .setCustomId('slowmode_thread')
-                            .setLabel('Slowmode')
-                            .setEmoji('⏳')
-                            .setStyle(ButtonStyle.Primary),
-                        new ButtonBuilder()
-                            .setCustomId('invite_thread')
-                            .setLabel('Invite')
-                            .setEmoji('🔗')
-                            .setStyle(ButtonStyle.Primary)
-                    )
-            ];
+            const buttons = new ActionRowBuilder()
+                .addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('unlock_thread')
+                        .setLabel('Unlock')
+                        .setEmoji('🔓')
+                        .setStyle(ButtonStyle.Success),
+                    new ButtonBuilder()
+                        .setCustomId('lock_thread')
+                        .setLabel('Lock')
+                        .setEmoji('🔒')
+                        .setStyle(ButtonStyle.Danger),
+                    new ButtonBuilder()
+                        .setCustomId('archive_thread')
+                        .setLabel('Archive')
+                        .setEmoji('📁')
+                        .setStyle(ButtonStyle.Secondary),
+                    new ButtonBuilder()
+                        .setCustomId('close_thread')
+                        .setLabel('Close')
+                        .setEmoji('🗑️')
+                        .setStyle(ButtonStyle.Danger)
+                );
 
             const embed = new EmbedBuilder()
                 .setColor(0x191a25)
