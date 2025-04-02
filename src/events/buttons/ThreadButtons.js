@@ -1,6 +1,6 @@
-const { ButtonInteraction, MessageFlags, ThreadAutoArchiveDuration } = require('discord.js');
+const { ButtonInteraction, MessageFlags, ThreadAutoArchiveDuration, ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder } = require('discord.js');
 const ThreadSettings = require('../../schemas/threads/settings');
-const UserThreads = require('../../schemas/threads/user'); // Import UserThreads schema
+const UserThreads = require('../../schemas/threads/user');
 
 module.exports = {
     name: 'interactionCreate',
@@ -11,7 +11,16 @@ module.exports = {
         const { guild, member, customId, channel } = interaction;
 
         // Define the thread-specific buttons we want to handle
-        const threadButtons = ['unlock_thread', 'lock_thread', 'archive_thread', 'close_thread'];
+        const threadButtons = [
+            'unlock_thread',
+            'lock_thread',
+            'archive_thread',
+            'close_thread',
+            'rename_thread',   // New: Rename thread
+            'pin_message',     // New: Pin last message
+            'slowmode_thread', // New: Toggle slowmode
+            'invite_thread'    // New: Generate invite
+        ];
 
         // If the button isn’t one of ours, exit early to let other handlers process it
         if (!threadButtons.includes(customId)) return;
@@ -62,7 +71,7 @@ module.exports = {
             case 'lock_thread':
                 await channel.setLocked(true);
                 return interaction.reply({
-                    content: '**Action**\n> Thread locked!\n\n:warning: *You will notice all buttons have been **disabled**, to use them again unlock the thread manually or use the built-in commands.*',
+                    content: '**Action**\n> Thread locked!\n\n:warning: *Buttons are disabled; unlock manually or use commands to regain access.*',
                     flags: MessageFlags.Ephemeral
                 });
 
@@ -77,14 +86,77 @@ module.exports = {
                 setTimeout(async () => {
                     try {
                         await channel.delete();
-                    } catch (error) {
-                        // Silently fail as per your preference
+                    } catch {
+                        // Silently fail
                     }
                 }, 4000);
                 return interaction.reply({
                     content: '**Action**\n> Thread will be closed in 4 seconds...',
                     flags: MessageFlags.Ephemeral
                 });
+
+            case 'rename_thread':
+                const renameModal = new ModalBuilder()
+                    .setCustomId('rename_thread_modal')
+                    .setTitle('Rename Thread')
+                    .addComponents(
+                        new ActionRowBuilder().addComponents(
+                            new TextInputBuilder()
+                                .setCustomId('thread_name')
+                                .setLabel('New Thread Name')
+                                .setStyle(TextInputStyle.Short)
+                                .setMaxLength(100)
+                                .setRequired(true)
+                        )
+                    );
+                await interaction.showModal(renameModal);
+                return;
+
+            case 'pin_message':
+                const messages = await channel.messages.fetch({ limit: 10 });
+                const lastUserMessage = messages.find(msg => !msg.author.bot && !msg.system);
+                if (lastUserMessage) {
+                    await lastUserMessage.pin();
+                    return interaction.reply({
+                        content: '**Action**\n> Pinned the last user message!',
+                        flags: MessageFlags.Ephemeral
+                    });
+                } else {
+                    return interaction.reply({
+                        content: '**Action Failed**\n> No recent user messages found to pin.',
+                        flags: MessageFlags.Ephemeral
+                    });
+                }
+
+            case 'slowmode_thread':
+                const currentRateLimit = channel.rateLimitPerUser || 0;
+                if (currentRateLimit === 0) {
+                    await channel.setRateLimitPerUser(15, 'Slowmode enabled via button');
+                    return interaction.reply({
+                        content: '**Action**\n> Slowmode set to 15 seconds!',
+                        flags: MessageFlags.Ephemeral
+                    });
+                } else {
+                    await channel.setRateLimitPerUser(0, 'Slowmode disabled via button');
+                    return interaction.reply({
+                        content: '**Action**\n> Slowmode disabled!',
+                        flags: MessageFlags.Ephemeral
+                    });
+                }
+
+            case 'invite_thread':
+                if (channel.type === 'GUILD_PUBLIC_THREAD') {
+                    const invite = await channel.createInvite({ maxAge: 86400, maxUses: 10 });
+                    return interaction.reply({
+                        content: `**Thread Invite**\n> Invite link: ${invite.url}\n(Expires in 24 hours, 10 uses)`,
+                        flags: MessageFlags.Ephemeral
+                    });
+                } else {
+                    return interaction.reply({
+                        content: '**Action Failed**\n> Invites can only be created for public threads.',
+                        flags: MessageFlags.Ephemeral
+                    });
+                }
         }
     }
 };

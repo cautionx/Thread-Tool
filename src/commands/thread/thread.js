@@ -194,7 +194,7 @@ module.exports = {
                 const embed = new EmbedBuilder()
                     .setColor(0x191a25)
                     .setAuthor({ name: interaction.client.user.username, iconURL: interaction.client.user.displayAvatarURL() })
-                    .setDescription(`**<#${channel.id}> is now designated for automatic thread discussions.**\nWhenever a message is sent here, a new thread will automatically be created to keep discussions organized.\n\n**Slowmode:** 15 seconds has been applied to this channel to prevent spam.`);
+                    .setDescription(`**<#${channel.id}> is now designated for automatic thread discussions.**\nWhenever a message is sent here, a new thread will automatically be created to keep discussions organized.`);
 
                 const message = await channel.send({
                     embeds: [embed],
