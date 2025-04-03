@@ -14,7 +14,6 @@ const permissionNames = {
     ManageThreads: PermissionFlagsBits.ManageThreads,
     ViewChannel: PermissionFlagsBits.ViewChannel,
     SendMessages: PermissionFlagsBits.SendMessages,
-    AddReactions: PermissionFlagsBits.AddReactions,
 };
 
 module.exports = {
@@ -162,17 +161,22 @@ module.exports = {
             const threadlink = `https://discord.com/channels/${message.guild.id}/${message.channel.id}/${message.id}`
 
             const embed = new EmbedBuilder()
-                .setColor(0x191a25)
-                .setTitle('Thread Discussion')
-                .setURL(`${threadlink}`)
-                .setDescription(`**<#${thread.id}> is now designated for thread discussions.**\nPlease ensure all discussions remain on-topic and respectful.\n\n**Buttons**
-                🔓 - **[Unlocks](${threadlink})** the thread for everyone.
-                🔒 - **[Locks](${threadlink})** the thread to prevent new messages.
-                🗑️ - **[Close](${threadlink})** the thread.
-                📁 - **[Archive](${threadlink})** the thread without closing.
-                ✏️ - **[Rename](${threadlink})** the thread.
-                📌 - **[Pins](${threadlink})** the last message in the thread.
-                ⏳ - **[Slowmode](${threadlink})** to limit message frequency.`);
+            .setColor(0x191a25)
+            .setTitle('Thread Discussion')
+            .setURL(threadlink)
+            .setDescription(`**<#${thread.id}> is now designated for thread discussions.**\nPlease ensure all discussions remain on-topic and respectful.`)
+            .addFields({
+                name: 'Buttons',
+                value: `🔓 - **[Unlocks](${threadlink})** the thread for everyone.  
+        🔒 - **[Locks](${threadlink})** the thread to prevent new messages.  
+        🗑️ - **[Close](${threadlink})** the thread.  
+        📁 - **[Archive](${threadlink})** the thread without closing.  
+        ✏️ - **[Rename](${threadlink})** the thread.  
+        📌 - **[Pins](${threadlink})** the last message in the thread.  
+        ⏳ - **[Slowmode](${threadlink})** to limit message frequency.`,
+                inline: false
+            });
+
             try {
                 const threadMsg = await thread.send({
                     embeds: [embed],

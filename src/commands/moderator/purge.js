@@ -1,9 +1,10 @@
-const { SlashCommandBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
 
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('purge')
         .setDescription('Deletes a specified number of messages')
+        .setContexts(0)
         .addIntegerOption(option =>
             option.setName('amount')
                 .setDescription('Number of messages to delete (1-100)')

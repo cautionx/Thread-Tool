@@ -4,7 +4,7 @@ const createPaginationButtons = (currentPage, totalPages) => {
     return new ActionRowBuilder().addComponents(
         new ButtonBuilder()
             .setCustomId('prev')
-            .setEmoji('1355734490579865670')
+            .setEmoji('1357371255208280084')
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(currentPage === 0),
         new ButtonBuilder()
@@ -14,7 +14,7 @@ const createPaginationButtons = (currentPage, totalPages) => {
             .setDisabled(true),
         new ButtonBuilder()
             .setCustomId('next')
-            .setEmoji('1355734563057434772')
+            .setEmoji('1357371268105637988')
             .setStyle(ButtonStyle.Secondary)
             .setDisabled(currentPage === totalPages - 1)
     );

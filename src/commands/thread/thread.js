@@ -165,7 +165,7 @@ module.exports = {
 
                 // Set slowmode to 15 seconds
                 if (botPermissions.has(PermissionFlagsBits.ManageChannels)) {
-                    await channel.setRateLimitPerUser(15, 'Slowmode set for automatic thread channel');
+                    await channel.setRateLimitPerUser(60, 'Slowmode set for automatic thread channel');
                 } else {
                     return await interaction.followUp({
                         content: `**Missing Permissions**\n> I need \`Manage Channels\` permission to set slowmode in <#${channel.id}>.`,
