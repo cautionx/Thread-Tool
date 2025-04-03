@@ -166,13 +166,13 @@ module.exports = {
                 .setTitle('Thread Discussion')
                 .setURL(`${threadlink}`)
                 .setDescription(`**<#${thread.id}> is now designated for thread discussions.**\nPlease ensure all discussions remain on-topic and respectful.\n\n**Buttons**
-🔓 - **[Unlocks](${threadlink})** the thread for everyone.
-🔒 - **[Locks](${threadlink})** the thread to prevent new messages.
-🗑️ - **[Close](${threadlink})** the thread.
-📁 - **[Archive](${threadlink})** the thread without closing.
-✏️ - **[Rename](${threadlink})** the thread.
-📌 - **[Pins](${threadlink})** the last message in the thread.
-⏳ - **[Slowmode](${threadlink})** to limit message frequency.`);
+                🔓 - **[Unlocks](${threadlink})** the thread for everyone.
+                🔒 - **[Locks](${threadlink})** the thread to prevent new messages.
+                🗑️ - **[Close](${threadlink})** the thread.
+                📁 - **[Archive](${threadlink})** the thread without closing.
+                ✏️ - **[Rename](${threadlink})** the thread.
+                📌 - **[Pins](${threadlink})** the last message in the thread.
+                ⏳ - **[Slowmode](${threadlink})** to limit message frequency.`);
             try {
                 const threadMsg = await thread.send({
                     embeds: [embed],

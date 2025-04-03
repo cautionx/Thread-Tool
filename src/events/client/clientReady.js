@@ -9,6 +9,8 @@ const { loadEvents } = require('../../handlers/events');
 const { loadCommands } = require('../../handlers/commands');
 const { loadSchemas } = require('../../handlers/schemas');
 const { loadUtils } = require('../../handlers/utils');
+const { loadData } = require('../../handlers/data');
+
 const figures = require('figures');
 
 // Array of statuses
@@ -118,6 +120,9 @@ async function initializeBot(client) {
 
     ora(`Loading utils${figures.ellipsis}`.yellow).warn();
     loadUtils(client);
+
+    ora(`Loading data${figures.ellipsis}`.yellow).warn();
+    loadData(client);
 
     ora(`Loading slash commands${figures.ellipsis}`.yellow).warn();
     loadCommands(client);

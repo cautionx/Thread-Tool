@@ -1,7 +1,6 @@
-const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags, ChannelType, EmbedBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags, ChannelType, EmbedBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
 const ThreadSettings = require('../../schemas/threads/settings');
 const UserThreads = require('../../schemas/threads/user');
-const { ButtonBuilder } = require('discord.js');
 
 module.exports = {
     data: new SlashCommandBuilder()
