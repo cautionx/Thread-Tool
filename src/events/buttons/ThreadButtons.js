@@ -42,7 +42,7 @@ module.exports = {
                     // Only thread owner (human creator) or allowed roles can close
                     if (!userIsOwner && !userHasPermission) {
                         return interaction.reply({
-                            content: '**Unauthorized**\n> Only the thread creator or allowed roles can close this thread.',
+                            content: '**No Permission**\n> Only the thread creator or allowed roles can close this thread.',
                             flags: MessageFlags.Ephemeral
                         });
                     }
