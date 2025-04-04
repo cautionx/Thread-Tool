@@ -47,10 +47,15 @@ function loadCommands(client) {
     // Register developer commands for the guild specified in the command file
     const developerGuild = client.guilds.cache.get(config.devguild);
     if (developerGuild && developerArray.length > 0) {
+        developerArray.forEach(command => {
+            command.guild_id = config.devguild; // Set guild_id for dev-only commands
+        });
+
+        // Register developer commands specifically for the guild
         developerGuild.commands.set(developerArray);
         //console.log(`${figures.pointer} Developer commands registered for dev guild: ${developerGuild.name}`.cyan);
     } else if (developerArray.length > 0) {
-        console.error(`Developer guild not found or no developer commands were provided.`);
+        //console.error(`Developer guild not found or no developer commands were provided.`);
     }
 }
 

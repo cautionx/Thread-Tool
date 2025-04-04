@@ -80,15 +80,6 @@ module.exports = {
                         .setRequired(true)))
         .addSubcommand(subcommand =>
             subcommand
-                .setName('purge')
-                .setDescription('Purge messages in a thread')
-                .addChannelOption(option =>
-                    option
-                        .setName('thread')
-                        .setDescription('The thread to purge messages from')
-                        .setRequired(true)))
-        .addSubcommand(subcommand =>
-            subcommand
                 .setName('delete')
                 .setDescription('Completely delete a specific thread')
                 .addChannelOption(option =>
@@ -319,31 +310,6 @@ module.exports = {
             await interaction.followUp({
                 content: `**Thread Unlocked**\n> <#${thread.id}> has been unlocked.`,
             });
-        } else if (subcommand === 'purge') {
-            const thread = interaction.options.getChannel('thread');
-
-            if (!thread || (thread.type !== ChannelType.PublicThread && thread.type !== ChannelType.PrivateThread)) {
-                return await interaction.followUp({
-                    content: '**Invalid Thread**\n> Please select a valid thread to purge.',
-                    flags: MessageFlags.Ephemeral
-                });
-            }
-
-            const messages = await thread.messages.fetch();
-            const botMessageId = messages.find(msg => msg.author.id === interaction.client.user.id)?.id;
-            const userMessageId = messages.first()?.id;
-            const messagesToDelete = messages.filter(msg => msg.id !== botMessageId && msg.id !== userMessageId && !msg.system);
-
-            if (messagesToDelete.size > 0) {
-                await thread.bulkDelete(messagesToDelete, true);
-                await interaction.followUp({
-                    content: `**Thread Purged**\n> Deleted **${messagesToDelete.size}** messages in <#${thread.id}>.`,
-                });
-            } else {
-                await interaction.followUp({
-                    content: `**No Messages to Purge**\n> No messages found to delete in <#${thread.id}>.`,
-                });
-            }
         } else if (subcommand === 'delete') {
             const thread = interaction.options.getChannel('thread');
 

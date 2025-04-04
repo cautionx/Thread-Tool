@@ -33,16 +33,8 @@ module.exports = {
                 const currentTime = Date.now();
 
                 if (!lastWarningTime || currentTime - lastWarningTime > COOLDOWN_DURATION) {
-                    if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
-                        await channel.send({
-                            content: `**Missing Permissions**\n> Bot lacks: \`${botMissingPermissions.join('`, `')}\``,
-                        }).catch(() => {});
-                    } else {
-                        await message.author.send({
-                            content: `**Missing Permissions in ${channel.name}**\n> Bot lacks: \`${botMissingPermissions.join('`, `')}\``,
-                        }).catch(() => {});
-                    }
                     warningCooldowns.set(message.guild.id, currentTime);
+                    return;
                 }
                 return;
             }
