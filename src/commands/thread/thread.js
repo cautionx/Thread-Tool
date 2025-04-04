@@ -208,7 +208,7 @@ module.exports = {
             }
 
             await interaction.followUp({
-                content: `**Thread Channel Set**\n> Threads will now be automatically created in <#${channel.id}> with a 15-second slowmode.`,
+                content: `**Thread Channel Set**\n> Threads will now be automatically created in <#${channel.id}> with a 60-second slowmode. (You can change this)`,
             });
         } else if (subcommandGroup === 'channel' && subcommand === 'remove') {
             const settings = await ThreadSettings.findOne({ guildId });
