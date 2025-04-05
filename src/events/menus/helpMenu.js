@@ -60,7 +60,7 @@ module.exports = {
                     .setCustomId('threadtool_helpmenu_return')
                     .setLabel('Return')
                     .setEmoji('1357371255208280084')
-                    .setStyle(ButtonStyle.Secondary);
+                    .setStyle(ButtonStyle.Primary);
     
                 const buttonRow = new ActionRowBuilder()
                     .addComponents(returnButton);
@@ -72,8 +72,6 @@ module.exports = {
                     });
                     return; // Ensure the function exits after this update
                 // Add more cases for other select menu options
-                default:
-                    responseEmbed1.setDescription('Error: Could not retrieve information.');
             }
 
             const returnButton = new ButtonBuilder()
