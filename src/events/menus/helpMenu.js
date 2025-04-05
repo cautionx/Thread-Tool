@@ -23,6 +23,7 @@ module.exports = {
             switch (selectedValue) {
                 case 'threadtool_commands':
                     responseEmbed1.setTitle('Thread Tool Thread Commands')
+                    .setURL('https://thread-tool.gitbook.io/thread-tool-docs/commands/thread-management')
                         .setDescription(
                             '`/thread channel set` - Channel where automatic threads should be created.\n' +
                             '`/thread channel remove` - Remove the channel for automatic thread creation.\n' +
@@ -37,6 +38,7 @@ module.exports = {
                             '`/threads view` - Shows all active threads in server.'
                         )
                         responseEmbed4.setTitle('Thread Tool Moderation Commands')
+                        .setURL('https://thread-tool.gitbook.io/thread-tool-docs/thread-moderation')
                         .setDescription(
                             '`/purge messages non-thread` - Purge messages that aren\'t starting threads.\n' +
                             '`/purge messages in-thread` - Purge messages in a thread '
@@ -50,9 +52,11 @@ module.exports = {
                     break;
                 case 'threadtool_faq':
                     responseEmbed3.setTitle('Thread Tool Frequently Asked Questions')
-                        .setDescription(
-                            'This page is currently under development.'
-                        );
+                    .addFields(
+                        { name: 'What are automatic thread discussions?', value: 'Automatic threads keep your server neat and structured. Every time someone sends a message in a discussion channel, a new thread is automatically created for that topic.' },
+                        { name: 'How do I keep my threads/non-thread channels tidy?', value: 'For the channel where automatic threads are crated use </purge messages non-thread:1357369893305061659> which will delete all messages which dont start threads. For your threads use </purge messages in-thread:1357369893305061659> which will delete all normal messages within your thread.' },
+                        { name: 'Can I open more than 1 thread?', value: 'The answer is No, you can\'t open more than one thread, you can use </threads self delete:1356371142046253056> which will delete all your open threads, if it\'s not visable to you or the bot hasn\'t picked up on thread closure.' }
+                    )
                     break;
                     
                 case 'threadtool_ss':
@@ -133,7 +137,8 @@ module.exports = {
             const embed = new EmbedBuilder()
                 .setColor('Yellow')
                 .setTitle('Thread Tool Help Menu')
-                .setDescription('[Thread Tool](https://discord.com/oauth2/authorize?client_id=1356369351783223336) is the only bot you\'ll ever need! Explore its features and set the best thread discussion system for your server!')
+                .setURL('https://thread-tool.gitbook.io/thread-tool-docs')
+                .setDescription('Thread Tool is the only bot you\'ll ever need! Explore its features and set the best thread discussion system for your server!')
                 .addFields(
                     { name: '<:threadtool_cmds:1357774674762928271> Commands', value: '> Browse through Thread Tool\'s commands list and find new utilities!' },
                     { name: '<:threadtool_faq:1357774708648575016> FAQ', value: '> Solutions for the most frequent questions our users have when implementing the bot on their server.' }

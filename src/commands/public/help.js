@@ -9,7 +9,8 @@ module.exports = {
         const embed = new EmbedBuilder()
             .setColor('Yellow')
             .setTitle('Thread Tool Help Menu')
-            .setDescription('[Thread Tool](https://discord.com/oauth2/authorize?client_id=1356369351783223336) is the only bot you\'ll ever need! Explore its features and set the best thread discussion system for your server!')
+            .setURL('https://thread-tool.gitbook.io/thread-tool-docs')
+            .setDescription('Thread Tool is the only bot you\'ll ever need! Explore its features and set the best thread discussion system for your server!')
             .addFields(
                 { name: '<:threadtool_cmds:1357774674762928271> Commands', value: '> Browse through Thread Tool\'s commands list and find new utilities!' },
                 { name: '<:threadtool_faq:1357774708648575016> FAQ', value: '> Solutions for the most frequent questions our users have when implementing the bot on their server.' }
