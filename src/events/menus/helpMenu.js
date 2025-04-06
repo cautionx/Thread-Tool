@@ -4,21 +4,19 @@ module.exports = {
     name: Events.InteractionCreate,
     async execute(interaction) {
         if (interaction.isStringSelectMenu() && interaction.customId === 'threadtool_helpmenu') {
-            // Check if the user who triggered the interaction is the same as the one who invoked the /help command
             const originalUser = interaction.message.interaction?.user;
             if (originalUser && interaction.user.id !== originalUser.id) {
                 return;
             }
-
             const selectedValue = interaction.values[0];
             const responseEmbed1 = new EmbedBuilder()
                 .setColor('Yellow');
             const responseEmbed2 = new EmbedBuilder()
-                .setColor('Yellow'); // Consistent color
+                .setColor('Yellow');
             const responseEmbed3 = new EmbedBuilder()
-                .setColor('Yellow'); // Consistent color
+                .setColor('Yellow');
             const responseEmbed4 = new EmbedBuilder()
-                .setColor('Yellow'); // Consistent color
+                .setColor('Yellow');
 
             switch (selectedValue) {
                 case 'threadtool_commands':
@@ -44,6 +42,7 @@ module.exports = {
                             '`/purge messages in-thread` - Purge messages in a thread '
                         );
                     responseEmbed2.setTitle('Thread Tool Public Commands')
+                        .setURL('https://thread-tool.gitbook.io/thread-tool-docs/custom-commands')
                         .setDescription(
                             '`/invite` - Add the bot to your server.\n' +
                             '`/vote` - Upvote the bot on top.gg\n' +
@@ -74,8 +73,7 @@ module.exports = {
                         embeds: [],
                         components: [buttonRow],
                     });
-                    return; // Ensure the function exits after this update
-                // Add more cases for other select menu options
+                    return; 
             }
 
             const returnButton = new ButtonBuilder()
@@ -99,13 +97,11 @@ module.exports = {
                 components: [buttonRow],
             });
         } else if (interaction.isButton() && interaction.customId === 'threadtool_helpmenu_return') {
-            // Check if the user who triggered the interaction is the same as the one who invoked the /help command
             const originalUser = interaction.message.interaction?.user;
             if (originalUser && interaction.user.id !== originalUser.id) {
                 return;
             }
 
-            // Re-send the original help menu (without the initial embed in the update)
             const helpmenu = new StringSelectMenuBuilder()
                 .setCustomId('threadtool_helpmenu')
                 .setPlaceholder('Select what you need help with')
@@ -128,7 +124,6 @@ module.exports = {
                         description: 'Thread Tool\'s Support Server',
                         value: 'threadtool_ss',
                     },
-                    // Add other menu options here if you have them
                 );
 
             const row = new ActionRowBuilder()
