@@ -10,6 +10,7 @@ module.exports = {
             .setColor('Yellow')
             .setTitle('Thread Tool Help Menu')
             .setURL('https://thread-tool.gitbook.io/thread-tool-docs')
+            .setThumbnail('https://imgur.com/dgIxbrR.png')
             .setDescription('Thread Tool is the only bot you\'ll ever need! Explore its features and set the best thread discussion system for your server!')
             .addFields(
                 { name: '<:threadtool_cmds:1357774674762928271> Commands', value: '> Browse through Thread Tool\'s commands list and find new utilities!' },
