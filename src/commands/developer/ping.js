@@ -1,9 +1,10 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 
 module.exports = {
+    devMode: true,
     data: new SlashCommandBuilder()
         .setName('ping')
-        .setDescription('Replies with the bot\'s latency.'),
+        .setDescription('Check how Thread Tool is doing!'),
     async execute(interaction) {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral }); 
 
