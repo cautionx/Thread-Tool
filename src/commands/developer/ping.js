@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { SlashCommandBuilder } = require('discord.js');
 
 module.exports = {
     devMode: true,
@@ -6,20 +6,21 @@ module.exports = {
         .setName('ping')
         .setDescription('Check how Thread Tool is doing!'),
     async execute(interaction) {
-        await interaction.deferReply({ flags: MessageFlags.Ephemeral }); 
+        await interaction.deferReply({ ephemeral: true }); 
 
         const startTime = Date.now();
-        const apiLatency = (interaction.client.ws.ping / 1000).toFixed(4); // Round to 4 decimal places
+        const apiLatency = (interaction.client.ws.ping / 1000).toFixed(4); 
+        const serverCount = interaction.client.guilds.cache.size; 
         const loadingEmoji = '<a:threadtool_loading:1357782612294369280>';
 
-        await interaction.editReply({ content: `${loadingEmoji}`, flags: MessageFlags.Ephemeral });
+        await interaction.editReply({ content: `${loadingEmoji}`, ephemeral: true });
 
         const endTime = Date.now();
         const botLatency = endTime - startTime;
 
         await interaction.editReply({
-            content: `Discord Bot ⇒ \`${botLatency}\`ms\nDiscord Websocket ⇒ \`${apiLatency}\`ms`,
-            flags: MessageFlags.Ephemeral,
+            content: `Discord Bot ⇒ \`${botLatency}\`ms\nDiscord Websocket ⇒ \`${apiLatency}\`ms\nServer Count ⇒ \`${serverCount}\` servers`,
+            ephemeral: true,
         });
     },
 };
