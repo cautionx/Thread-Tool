@@ -12,8 +12,6 @@ const permissionNames = {
     CreatePublicThreads: PermissionFlagsBits.CreatePublicThreads,
     SendMessagesInThreads: PermissionFlagsBits.SendMessagesInThreads,
     ManageThreads: PermissionFlagsBits.ManageThreads,
-    ViewChannel: PermissionFlagsBits.ViewChannel,
-    SendMessages: PermissionFlagsBits.SendMessages,
 };
 
 module.exports = {
@@ -33,8 +31,12 @@ module.exports = {
                 const currentTime = Date.now();
 
                 if (!lastWarningTime || currentTime - lastWarningTime > COOLDOWN_DURATION) {
+                    if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
+                        await channel.send({
+                            content: `**Missing Permissions**\n> Bot lacks: \`${botMissingPermissions.join('`, `')}\``,
+                        }).catch(() => {});
+                    }
                     warningCooldowns.set(message.guild.id, currentTime);
-                    return;
                 }
                 return;
             }
@@ -70,10 +72,10 @@ module.exports = {
                 return;
             }
 
+            // Permissions required to create the thread and send the initial message
             const requiredThreadPermissions = [
                 PermissionFlagsBits.CreatePublicThreads,
                 PermissionFlagsBits.SendMessagesInThreads,
-                PermissionFlagsBits.ManageThreads,
             ];
             const missingThreadPermissions = requiredThreadPermissions.filter(perm => !botPermissions.has(perm));
 
@@ -93,18 +95,12 @@ module.exports = {
                 reason: 'Thread created for discussion.',
             });
 
+            // Check for ManageThreads permission for thread management features
             const threadPermissions = thread.permissionsFor(botMember);
-            const threadMissingPermissions = requiredThreadPermissions.filter(perm => !threadPermissions.has(perm));
-
-            if (threadMissingPermissions.length > 0) {
-                await thread.delete().catch(() => {});
-                if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
-                    await channel.send({
-                        content: `**Thread Creation Failed**\n> Bot lacks permissions in thread: \`${threadMissingPermissions.map(p => Object.keys(permissionNames).find(key => permissionNames[key] === p)).join('`, `')}\``,
-                    }).catch(() => {});
-                }
-                return;
-            }
+            const hasManageThreads = threadPermissions.has(PermissionFlagsBits.ManageThreads);
+            const manageThreadsWarning = !hasManageThreads
+                ? '\n⚠️ **Note:** The bot lacks `ManageThreads` permission, so some features (e.g., locking, unlocking, archiving) may not work.'
+                : '';
 
             await UserThreads.create({
                 userId: message.author.id,
@@ -150,24 +146,24 @@ module.exports = {
                     ),
             ];
 
-            const threadlink = `https://discord.com/channels/${message.guild.id}/${message.channel.id}/${message.id}`
+            const threadlink = `https://discord.com/channels/${message.guild.id}/${message.channel.id}/${message.id}`;
 
             const embed = new EmbedBuilder()
-            .setColor(0x191a25)
-            .setTitle('Thread Discussion')
-            .setURL(threadlink)
-            .setDescription(`**<#${thread.id}> is now designated for thread discussions.**\nPlease ensure all discussions remain on-topic and respectful.`)
-            .addFields({
-                name: 'Buttons',
-                value: `🔓 - **[Unlocks](${threadlink})** the thread for everyone.  
+                .setColor(0x191a25)
+                .setTitle('Thread Discussion')
+                .setURL(threadlink)
+                .setDescription(`**<#${thread.id}> is now designated for thread discussions.**\nPlease ensure all discussions remain on-topic and respectful. ${manageThreadsWarning}`)
+                .addFields({
+                    name: 'Buttons',
+                    value: `🔓 - **[Unlocks](${threadlink})** the thread for everyone.  
         🔒 - **[Locks](${threadlink})** the thread to prevent new messages.  
         🗑️ - **[Close](${threadlink})** the thread.  
         📁 - **[Archive](${threadlink})** the thread without closing.  
         ✏️ - **[Rename](${threadlink})** the thread.  
         📌 - **[Pins](${threadlink})** the last message in the thread.  
         ⏳ - **[Slowmode](${threadlink})** to limit message frequency.`,
-                inline: false
-            });
+                    inline: false
+                });
 
             try {
                 const threadMsg = await thread.send({
@@ -176,12 +172,15 @@ module.exports = {
                 });
                 await threadMsg.pin();
             } catch (error) {
-                console.error('Error sending embed/buttons:', error);
-                await UserThreads.deleteOne({ threadId: thread.id, guildId: thread.guild.id }).catch(err => console.error('Error deleting thread record:', err));
-                await thread.delete().catch(() => {});
+                // console.error('Error sending embed/buttons:', error);
+                // If we have ManageThreads, clean up the thread
+                if (botPermissions.has(PermissionFlagsBits.ManageThreads)) {
+                    await UserThreads.deleteOne({ threadId: thread.id, guildId: thread.guild.id }).catch();
+                    await thread.delete().catch(() => {});
+                }
                 if (botPermissions.has(PermissionFlagsBits.SendMessages)) {
                     await channel.send({
-                        content: '**Thread Setup Failed**\n> Couldn’t send control panel. Check bot permissions or try again.',
+                        content: '**Thread Setup Failed**\n> Couldn\'t send control panel. Check bot permissions or try again.',
                     }).catch(() => {});
                 }
                 return;
@@ -190,5 +189,5 @@ module.exports = {
             // console.error('Outer error in MessageCreate:', error);
             return;
         }
-    }
+    },
 };

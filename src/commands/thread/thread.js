@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, PermissionFlagsBits, MessageFlags, ChannelType, EmbedBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits, ChannelType, EmbedBuilder, ButtonBuilder, ButtonStyle, ActionRowBuilder, MessageFlags } = require('discord.js');
 const ThreadSettings = require('../../schemas/threads/settings');
 const UserThreads = require('../../schemas/threads/user');
 
@@ -105,13 +105,30 @@ module.exports = {
 
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
-        const requiredPermissions = [
-            PermissionFlagsBits.CreatePublicThreads,
-            PermissionFlagsBits.SendMessagesInThreads,
-            PermissionFlagsBits.ManageThreads,
+        // Base permissions required for all subcommands
+        const basePermissions = [
             PermissionFlagsBits.ViewChannel,
-            PermissionFlagsBits.SendMessages,
         ];
+
+        // Additional permissions based on subcommand
+        let requiredPermissions = [...basePermissions];
+
+        if (subcommandGroup === 'channel' && subcommand === 'set') {
+            requiredPermissions.push(
+                PermissionFlagsBits.SendMessages,
+                PermissionFlagsBits.ManageChannels, // For setting slowmode
+                PermissionFlagsBits.ManageMessages  // For pinning the message
+            );
+        } else if (subcommandGroup === 'channel' && subcommand === 'remove') {
+            // No additional permissions needed beyond base
+        } else if (subcommandGroup === 'roles') {
+            // No additional permissions needed beyond base
+        } else if (['archive', 'lock', 'unlock', 'delete'].includes(subcommand)) {
+            requiredPermissions.push(PermissionFlagsBits.ManageThreads);
+            if (subcommand !== 'delete') {
+                requiredPermissions.push(PermissionFlagsBits.SendMessagesInThreads);
+            }
+        }
 
         const missingPermissions = interaction.guild.members.me.permissions.missing(requiredPermissions);
 
@@ -156,7 +173,7 @@ module.exports = {
                     });
                 }
 
-                // Set slowmode to 15 seconds
+                // Set slowmode to 60 seconds
                 if (botPermissions.has(PermissionFlagsBits.ManageChannels)) {
                     await channel.setRateLimitPerUser(60, 'Slowmode set for automatic thread channel');
                 } else {
@@ -190,7 +207,7 @@ module.exports = {
 
                 const message = await channel.send({
                     embeds: [embed],
-                    components: [row]
+                    components: [row],
                 });
                 await message.pin();
             } catch (error) {
@@ -202,6 +219,7 @@ module.exports = {
 
             await interaction.followUp({
                 content: `**Thread Channel Set**\n> Threads will now be automatically created in <#${channel.id}> with a 60-second slowmode. (You can change this)`,
+                flags: MessageFlags.Ephemeral
             });
         } else if (subcommandGroup === 'channel' && subcommand === 'remove') {
             const settings = await ThreadSettings.findOne({ guildId });
@@ -214,6 +232,7 @@ module.exports = {
             await ThreadSettings.findOneAndDelete({ guildId });
             await interaction.followUp({
                 content: '**Thread Channel Removed**\n> Thread channel has been removed from your server.',
+                flags: MessageFlags.Ephemeral
             });
         } else if (subcommandGroup === 'roles' && subcommand === 'add') {
             const role = interaction.options.getRole('role');
@@ -221,28 +240,27 @@ module.exports = {
 
             await ThreadSettings.findOneAndUpdate(
                 { guildId },
-                { 
-                    guildId, 
-                    channelId: settings?.channelId || null, 
-                    $addToSet: { allowedRoles: role.id } 
-                },
+                { guildId, channelId: settings?.channelId || null, $addToSet: { allowedRoles: role.id } },
                 { upsert: true, new: true }
             );
             await interaction.followUp({
                 content: `**Role Added**\n> ${role} can now manage threads.`,
+                flags: MessageFlags.Ephemeral
             });
         } else if (subcommandGroup === 'roles' && subcommand === 'list') {
             const settings = await ThreadSettings.findOne({ guildId });
             if (!settings || !settings.allowedRoles || settings.allowedRoles.length === 0) {
                 return await interaction.followUp({
                     content: '**No Roles Added**\n> No roles are currently allowed to manage threads.',
+                    flags: MessageFlags.Ephemeral
                 });
             }
             await interaction.followUp({
                 content: `**Allowed Roles**\n> ${settings.allowedRoles.map(roleId => {
                     const role = interaction.guild.roles.cache.get(roleId);
                     return role ? `<@&${role.id}> - Access to **Thread Control Panel**` : '';
-                }).filter(Boolean).join('\n> ')}`
+                }).filter(Boolean).join('\n> ')}`,
+                flags: MessageFlags.Ephemeral
             });
         } else if (subcommandGroup === 'roles' && subcommand === 'remove') {
             const role = interaction.options.getRole('role');
@@ -262,6 +280,7 @@ module.exports = {
             );
             await interaction.followUp({
                 content: `**Role Removed**\n> ${role} can no longer manage threads.`,
+                flags: MessageFlags.Ephemeral
             });
         } else if (subcommand === 'archive') {
             const thread = interaction.options.getChannel('thread');
@@ -275,6 +294,7 @@ module.exports = {
 
             await interaction.followUp({
                 content: `**Archiving Thread**\n> <#${thread.id}> will be archived in 4 seconds.`,
+                flags: MessageFlags.Ephemeral
             });
 
             setTimeout(async () => {
@@ -297,6 +317,7 @@ module.exports = {
             await thread.setLocked(true);
             await interaction.followUp({
                 content: `**Thread Locked**\n> <#${thread.id}> has been locked.`,
+                flags: MessageFlags.Ephemeral
             });
         } else if (subcommand === 'unlock') {
             const thread = interaction.options.getChannel('thread');
@@ -311,6 +332,7 @@ module.exports = {
             await thread.setLocked(false);
             await interaction.followUp({
                 content: `**Thread Unlocked**\n> <#${thread.id}> has been unlocked.`,
+                flags: MessageFlags.Ephemeral
             });
         } else if (subcommand === 'delete') {
             const thread = interaction.options.getChannel('thread');
@@ -324,6 +346,7 @@ module.exports = {
 
             await interaction.followUp({
                 content: `**Deleting Thread**\n> <#${thread.id}> will be deleted in 4 seconds.`,
+                flags: MessageFlags.Ephemeral
             });
 
             setTimeout(async () => {
