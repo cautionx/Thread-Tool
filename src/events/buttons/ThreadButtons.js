@@ -63,7 +63,7 @@ module.exports = {
         
                     case 'lock_thread':
                         await channel.setLocked(true);
-                        return interaction.reply({ content: '**Action**\n> Thread locked!\n\n:warning: *Buttons disabled; unlock to use.*', flags: MessageFlags.Ephemeral });
+                        return interaction.reply({ content: '**Action**\n> Thread locked!\n\n:warning: *Buttons disabled; please note buttons wont be accessable so you need to do it manually.*', flags: MessageFlags.Ephemeral });
         
                     case 'archive_thread':
                         await channel.setAutoArchiveDuration(ThreadAutoArchiveDuration.OneWeek);
