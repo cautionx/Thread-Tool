@@ -106,9 +106,11 @@ module.exports = {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
         const requiredPermissions = [
+            PermissionFlagsBits.CreatePublicThreads,
+            PermissionFlagsBits.SendMessagesInThreads,
             PermissionFlagsBits.ManageThreads,
+            PermissionFlagsBits.ViewChannel,
             PermissionFlagsBits.SendMessages,
-            PermissionFlagsBits.ViewChannel
         ];
 
         const missingPermissions = interaction.guild.members.me.permissions.missing(requiredPermissions);
