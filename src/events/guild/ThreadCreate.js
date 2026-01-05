@@ -154,7 +154,7 @@ module.exports = {
                 .setURL(threadlink)
                 .setDescription(`**<#${thread.id}> is now designated for thread discussions.**\nPlease ensure all discussions remain on-topic and respectful. ${manageThreadsWarning}`)
                 .addFields({
-                    name: 'Buttons',
+                    name: 'Thread Panel',
                     value: `🔓 - **[Unlocks](${threadlink})** the thread for everyone.  
         🔒 - **[Locks](${threadlink})** the thread to prevent new messages.  
         🗑️ - **[Close](${threadlink})** the thread.  
