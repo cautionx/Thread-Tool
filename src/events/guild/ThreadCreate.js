@@ -42,21 +42,37 @@ module.exports = {
             }
 
             const threadSettings = await ThreadSettings.findOne({ guildId: message.guild.id });
-            if (!threadSettings || message.channel.id !== threadSettings.channelId) return;
+if (!threadSettings || message.channel.id !== threadSettings.channelId) return;
 
-            const userThread = await UserThreads.findOne({ userId: message.author.id, guildId: message.guild.id });
-            if (userThread) {
-                const lastDmTime = activeThreadDmCooldowns.get(message.author.id);
-                const currentTime = Date.now();
+const userThreads = await UserThreads.find({ userId: message.author.id, guildId: message.guild.id });
 
-                if (!lastDmTime || currentTime - lastDmTime > COOLDOWN_DURATION) {
-                    await message.author.send({
-                        content: '**Thread Already Active**\n> Close your existing thread with `/threads self delete` first.',
-                    }).catch(() => {});
-                    activeThreadDmCooldowns.set(message.author.id, currentTime);
-                }
-                return;
-            }
+if (userThreads.length > 0) {
+    // Sort by creation time to keep the first thread
+    userThreads.sort((a, b) => a.createdAt - b.createdAt);
+
+    // Keep the first thread, delete any others
+    const threadsToDelete = userThreads.slice(1);
+    for (const t of threadsToDelete) {
+        try {
+            const threadChannel = await message.guild.channels.fetch(t.channelId);
+            if (threadChannel?.isThread()) await threadChannel.delete('Cleanup duplicate thread');
+        } catch (e) {
+        }
+        await UserThreads.deleteOne({ _id: t._id });
+    }
+
+    // Notify the user if cooldown allows
+    const lastDmTime = activeThreadDmCooldowns.get(message.author.id);
+    const currentTime = Date.now();
+    if (!lastDmTime || currentTime - lastDmTime > COOLDOWN_DURATION) {
+        await message.author.send({
+            content: '**Thread Already Active**\n> Close your existing thread with `/threads self delete` first.',
+        }).catch(() => {});
+        activeThreadDmCooldowns.set(message.author.id, currentTime);
+    }
+
+    return; // Exit early to prevent creating a new thread
+}
 
             const threadCount = await UserThreads.countDocuments({ guildId: message.guild.id });
             if (threadCount >= THREAD_LIMIT) {
